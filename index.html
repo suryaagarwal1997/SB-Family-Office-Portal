@@ -102,6 +102,22 @@ select.rolesel{width:auto;min-width:130px;padding:6px 10px;font-size:14px}
 @media (max-width:1100px){.mods button{font-size:0;gap:0;padding:8px}.mods button i{margin:0 4px}}
 /* the open section is marked, so the bar always says where you are */
 .mods button[aria-current="page"]{color:var(--ink);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+/* Analysis: the sections used now and then */
+.more{position:relative}
+#moreBtn .cv{width:14px;height:14px;stroke:var(--muted);margin-left:-2px;transition:transform .2s}#moreBtn[aria-expanded="true"] .cv{transform:rotate(180deg)}
+.more-menu{position:absolute;left:0;top:calc(100% + 8px);z-index:50;min-width:210px;padding:6px;border-radius:12px;border:1px solid var(--line);background:var(--surface);box-shadow:0 12px 32px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:2px}
+.more-menu[hidden]{display:none}
+.mods .more-menu button{width:100%;justify-content:flex-start;border-radius:8px;padding:10px 12px;font-size:13.5px;gap:10px}
+.more-menu button i{margin:0 4px}
+/* profiles: a picture for each person */
+.fam{display:flex;align-items:center;margin-right:6px}
+.fam[hidden]{display:none}
+.fam button{width:34px;height:34px;border-radius:50%;border:2px solid var(--surface);margin-left:-8px;padding:0;overflow:hidden;cursor:pointer;background:color-mix(in srgb,var(--accent) 22%,var(--surface));color:var(--accent);font:600 11.5px/1 "IBM Plex Sans",system-ui,sans-serif;display:grid;place-items:center;box-shadow:0 0 0 1px var(--line);transition:transform .15s,box-shadow .15s;position:relative}
+.fam button:first-child{margin-left:0}
+.fam button:hover,.fam button:focus-visible{transform:translateY(-2px);box-shadow:0 0 0 2px var(--accent);z-index:1}
+.fam button[aria-current="page"]{box-shadow:0 0 0 2px var(--accent)}
+.fam img{width:100%;height:100%;object-fit:cover;object-position:center top}
+@media (max-width:1100px){#moreBtn .cv{display:none}.mods .more-menu button{font-size:13.5px;gap:10px;padding:10px 12px}}
 /* buttons answer the press, not just the hover */
 .btn,.mods button{transition:color .2s,background-color .2s,border-color .2s,transform .12s}
 .btn:active:not([disabled]){transform:scale(.97)}.mods button:active{transform:scale(.96)}
@@ -225,13 +241,22 @@ a{color:var(--accent)}
     <nav class="mods" id="mods" aria-label="Sections" hidden>
       <button type="button" data-home aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4.5 20 11v8.5h-5.5V15h-5v4.5H4z"/></svg>Overview</button>
       <button type="button" data-open="SBFO_openCards" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5h17v11h-17z M3.5 10h17 M7 14.5h4"/></svg>Credit cards</button>
+      <button type="button" data-open="SBFO_openCalendar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16v13H4z M4 10.5h16 M8.5 4v4 M15.5 4v4"/></svg>Calendar</button>
       <button type="button" data-open="SBFO_openResources" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5h6l2 2h9v10h-17z"/></svg>Resources</button>
-      <button type="button" data-open="SBFO_openSources" hidden><i aria-hidden="true"></i>Data sources</button>
-      <button type="button" data-open="SBFO_openComparatives" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16 M5 15.5l4.5-4.5 3.5 3 6-6.5 M15 7.5h4v4"/></svg>Comparatives</button>
-      <button type="button" data-open="SBFO_openReports" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4v13H6z M14 3.5v4h4 M9 12.5h6 M9 16h6"/></svg>Reports</button>
-      <button type="button" data-open="SBFO_openCaFlags" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20.5V4 M6 4.5h11l-2.5 4 2.5 4H6"/></svg>Flags for CA</button>
+      <!-- the sections used now and then, in one menu -->
+      <div class="more" id="moreWrap" hidden>
+        <button type="button" id="moreBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16 M5 15.5l4.5-4.5 3.5 3 6-6.5 M15 7.5h4v4"/></svg>Analysis<svg class="cv" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
+        <div class="more-menu" id="moreMenu" role="menu" hidden>
+          <button type="button" role="menuitem" data-open="SBFO_openComparatives" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16 M5 15.5l4.5-4.5 3.5 3 6-6.5 M15 7.5h4v4"/></svg>Comparatives</button>
+          <button type="button" role="menuitem" data-open="SBFO_openReports" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4v13H6z M14 3.5v4h4 M9 12.5h6 M9 16h6"/></svg>Reports</button>
+          <button type="button" role="menuitem" data-open="SBFO_openCaFlags" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20.5V4 M6 4.5h11l-2.5 4 2.5 4H6"/></svg>Flags for CA</button>
+          <button type="button" role="menuitem" data-open="SBFO_openSources" hidden><i aria-hidden="true"></i>Data sources</button>
+        </div>
+      </div>
     </nav>
     <span class="sp"></span>
+    <!-- the family's profiles: one picture each -->
+    <div class="fam" id="fam" role="group" aria-label="Profiles" hidden></div>
     <nav class="bar-acts">
       <button class="btn" id="mobileBtn" type="button" hidden>Mobile app</button>
       <button class="btn" id="adminBtn" type="button" hidden>Admin</button>
@@ -484,13 +509,34 @@ $("dash").addEventListener("load", passInsets);
 // Section links open the dashboard's own panels; each shows once the loaded dashboard offers it (desktop view only).
 $("dash").addEventListener("load", () => {
   let any = false;
-  const need = { SBFO_openCards: "cards", SBFO_openResources: "resources", SBFO_openSources: "sources", SBFO_openReports: "reports", SBFO_openCaFlags: "caflags", SBFO_openComparatives: "finance" }, mine = state.doc ? accessOf(me()) : [];
+  const need = { SBFO_openCards: "cards", SBFO_openResources: "resources", SBFO_openSources: "sources", SBFO_openReports: "reports", SBFO_openCaFlags: "caflags", SBFO_openComparatives: "finance", SBFO_openCalendar: "finance", SBFO_openProfiles: "finance" }, mine = state.doc ? accessOf(me()) : [];
   for (const b of $("mods").querySelectorAll("[data-open]")) {
     let ok = false; try { ok = typeof $("dash").contentWindow[b.dataset.open] === "function" && mine.includes(need[b.dataset.open]); } catch (e) {}
     b.hidden = !ok; any = any || ok;
   }
+  $("moreWrap").hidden = ![...$("moreMenu").querySelectorAll("[data-open]")].some(b => !b.hidden);
   $("mods").hidden = !any || VIEW === "mobile";
+  // the profiles, as pictures beside the account menu (from the dashboard: a photo where there is one, else initials)
+  const fam = $("fam"); fam.innerHTML = ""; fam.hidden = true;
+  try {
+    const w = $("dash").contentWindow, people = mine.includes("finance") && VIEW !== "mobile" && typeof w.SBFO_openProfiles === "function" && w.SBFO_profileAvatars ? w.SBFO_profileAvatars() : [];
+    people.forEach((p, i) => {
+      const b = document.createElement("button"); b.type = "button"; b.dataset.profile = String(i); b.title = p.name + " · profile"; b.setAttribute("aria-label", p.name + ": profile");
+      if (p.photo) { const img = document.createElement("img"); img.src = p.photo; img.alt = ""; b.appendChild(img); } else b.textContent = p.ini;
+      b.onclick = () => { dashCloseAll("SBFO_openProfiles"); SBFO_SHELL.setActive("SBFO_openProfiles", i); try { w.SBFO_openProfiles(i); } catch (e) {} };
+      fam.appendChild(b);
+    });
+    fam.hidden = !people.length;
+  } catch (e) {}
 });
+// Analysis menu
+const moreMenu = $("moreMenu"), moreBtn = $("moreBtn");
+const setMore = open => { moreMenu.hidden = !open; moreBtn.setAttribute("aria-expanded", String(open)); };
+moreBtn.onclick = e => { e.stopPropagation(); setMore(moreMenu.hidden); };
+moreMenu.addEventListener("click", () => setMore(false));
+document.addEventListener("click", e => { if (!moreMenu.hidden && !moreMenu.contains(e.target)) setMore(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !moreMenu.hidden) { setMore(false); moreBtn.focus(); } });
+window.addEventListener("blur", () => { if (!moreMenu.hidden) setMore(false); });
 // Going to a section first closes whatever is open in the dashboard; Overview just closes it.
 const dashCloseAll = next => { try { const w = $("dash").contentWindow; if (w.SBFO_closeAll) w.SBFO_closeAll(next); } catch (e) {} };
 for (const b of $("mods").querySelectorAll("[data-open]")) b.onclick = () => { dashCloseAll(b.dataset.open); SBFO_SHELL.setActive(b.dataset.open); try { $("dash").contentWindow[b.dataset.open](); } catch (e) {} };
@@ -519,8 +565,11 @@ window.SBFO_SHELL = {
   get rights() { return state.doc ? rightsOf(me()).slice() : []; },   // debit-note steps this person may record (set by Admin)
   get canRaise() { return state.doc ? rightsOf(me()).includes("raise") : false; },
   // which section is open in the dashboard (null: the overview)
-  setActive(fn) {
+  setActive(fn, who) {
     for (const b of $("mods").querySelectorAll("button")) { const on = fn ? b.dataset.open === fn : b.hasAttribute("data-home"); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
+    // Analysis is marked when one of its sections is open; a picture when its profile is
+    if (moreMenu.querySelector('[aria-current="page"]')) moreBtn.setAttribute("aria-current", "page");
+    for (const b of $("fam").querySelectorAll("button")) { if (fn === "SBFO_openProfiles" && Number(b.dataset.profile) === (who || 0)) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
   },
   setBadge(fn, count) {
     const b = $("mods").querySelector('[data-open="' + fn + '"]'); if (!b) return;
