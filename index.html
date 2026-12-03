@@ -468,7 +468,7 @@ function refreshSessionKey() {
 const ROLES = { admin: "Admin", management: "Management", ea: "Executive Assistant", employee: "Employee" };
 const roleOf = u => !u ? "" : ROLES[u.role] ? u.role : "management";
 const SECTIONS = { finance: "Financial data", cards: "Credit cards", resources: "Resources", sources: "Data sources", reports: "Reports", caflags: "Flags for CA" };
-const RIGHTS = { raise: "Debit note contributor", submit: "Invoices attached & debit note submitted", committed: "Committed payment dates", paid: "Payment received", pay: "Credit card payments", upload: "Add to Resources" };
+const RIGHTS = { raise: "Debit note contributor", submit: "Invoices attached & debit note submitted", committed: "Committed payment dates", paid: "Payment received", pay: "Credit card payments", upload: "Add to Resources", calendar: "Calendar edit" };
 const DEFAULTS = {
   admin: { access: Object.keys(SECTIONS), rights: Object.keys(RIGHTS) },
   management: { access: Object.keys(SECTIONS).filter(k => k !== "caflags"), rights: [] },   // Flags for CA only when Admin ticks it
@@ -732,7 +732,7 @@ function renderAdmin() {
   }).join("");
   $("admBody").innerHTML =
     '<section class="blk"><h3>People with access</h3>' +
-    '<div class="tbl-wrap"><table><thead><tr><th>Email</th><th>Role</th><th>Can open</th><th>Debit-note rights</th><th>Status</th><th>Actions</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    '<div class="tbl-wrap"><table><thead><tr><th>Email</th><th>Role</th><th>Can open</th><th>Rights</th><th>Status</th><th>Actions</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
     '<form id="addForm" class="row" novalidate>' +
       '<div class="field"><label class="lbl" for="aEmail">Add email</label><input id="aEmail" type="email" autocapitalize="none" spellcheck="false" placeholder="name@alcoverealty.in"></div>' +
       '<div class="field"><label class="lbl" for="aRole">Role</label><select id="aRole"><option value="management">Management</option><option value="ea">Executive Assistant</option><option value="employee">Employee</option><option value="admin">Admin</option></select></div>' +
@@ -740,7 +740,7 @@ function renderAdmin() {
       '<button class="btn primary" type="submit">Add</button></form>' +
     '<p class="note">A role sets what a person starts with; tick or untick anything per person, and changing a role resets their ticks to that role\'s defaults. ' +
     '<b>Admin</b>: everything, including this page. <b>Management</b>: all sections except Flags for CA, no debit-note rights. <b>Flags for CA</b> (open points for the accountant or CA) is shown only to people you tick. <b>Executive Assistant</b>: Credit cards and Resources; records invoices attached &amp; debit note submitted, and committed payment dates. <b>Employee</b>: all sections, no debit-note rights.</p>' +
-    '<p class="note"><b>Debit note contributor</b> raises debit notes and resolves reconciliation. The other rights are the steps after it (invoices attached &amp; submitted, committed payment date, payment received), so different people can record them. <b>Credit card payments</b> records what was paid to the bank on each card statement, in full or in part. <b>Add to Resources</b> lets the person upload documents into Resources.</p></section>' +
+    '<p class="note"><b>Debit note contributor</b> raises debit notes and resolves reconciliation. The other rights are the steps after it (invoices attached &amp; submitted, committed payment date, payment received), so different people can record them. <b>Credit card payments</b> records what was paid to the bank on each card statement, in full or in part. <b>Calendar edit</b> lets the person add, change, move and delete entries in the Calendar. <b>Add to Resources</b> lets the person upload documents into Resources.</p></section>' +
 
     '<section class="blk"><h3>Update the dashboard</h3><p class="note" style="margin:0">Choose the unprotected dashboard file from your computer (Saurabh_Baid_Family_Office_Dashboard.html). It is encrypted in this browser and then published.</p>' +
     '<div class="inline"><input type="file" id="dFile" accept=".html,.htm,text/html"><button class="btn primary" type="button" id="dGo">Encrypt and publish</button></div></section>' +
