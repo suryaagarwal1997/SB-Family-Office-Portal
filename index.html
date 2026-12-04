@@ -251,6 +251,7 @@ a{color:var(--accent)}
           <button type="button" role="menuitem" data-open="SBFO_openReports" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4v13H6z M14 3.5v4h4 M9 12.5h6 M9 16h6"/></svg>Reports</button>
           <button type="button" role="menuitem" data-open="SBFO_openCaFlags" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20.5V4 M6 4.5h11l-2.5 4 2.5 4H6"/></svg>Flags for CA</button>
           <button type="button" role="menuitem" data-open="SBFO_openTax" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z M9 8.5h6 M9 12h6 M9 15.5h3"/></svg>Tax</button>
+          <button type="button" role="menuitem" data-open="SBFO_openContractNote" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4v13H6z M14 3.5v4h4 M12 10.5v6 M9 13.5h6"/></svg>Add a contract note</button>
           <button type="button" role="menuitem" data-open="SBFO_openSources" hidden><i aria-hidden="true"></i>Data sources</button>
         </div>
       </div>
@@ -510,9 +511,9 @@ $("dash").addEventListener("load", passInsets);
 // Section links open the dashboard's own panels; each shows once the loaded dashboard offers it (desktop view only).
 $("dash").addEventListener("load", () => {
   let any = false;
-  const need = { SBFO_openCards: "cards", SBFO_openResources: "resources", SBFO_openSources: "sources", SBFO_openReports: "reports", SBFO_openCaFlags: "caflags", SBFO_openComparatives: "finance", SBFO_openCalendar: "finance", SBFO_openProfiles: "finance", SBFO_openTax: "finance" }, mine = state.doc ? accessOf(me()) : [];
+  const need = { SBFO_openCards: "cards", SBFO_openResources: "resources", SBFO_openSources: "sources", SBFO_openReports: "reports", SBFO_openCaFlags: "caflags", SBFO_openComparatives: "finance", SBFO_openCalendar: "finance", SBFO_openProfiles: "finance", SBFO_openTax: "finance", SBFO_openContractNote: "finance" }, mine = state.doc ? accessOf(me()) : [];
   for (const b of $("mods").querySelectorAll("[data-open]")) {
-    let ok = false; try { ok = typeof $("dash").contentWindow[b.dataset.open] === "function" && mine.includes(need[b.dataset.open]); } catch (e) {}
+    let ok = false; try { ok = typeof $("dash").contentWindow[b.dataset.open] === "function" && mine.includes(need[b.dataset.open]) && (b.dataset.open !== "SBFO_openContractNote" || roleOf(me()) === "admin"); } catch (e) {}
     b.hidden = !ok; any = any || ok;
   }
   $("moreWrap").hidden = ![...$("moreMenu").querySelectorAll("[data-open]")].some(b => !b.hidden);
