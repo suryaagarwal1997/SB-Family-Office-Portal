@@ -250,6 +250,7 @@ a{color:var(--accent)}
           <button type="button" role="menuitem" data-open="SBFO_openComparatives" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16 M5 15.5l4.5-4.5 3.5 3 6-6.5 M15 7.5h4v4"/></svg>Comparatives</button>
           <button type="button" role="menuitem" data-open="SBFO_openReports" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4v13H6z M14 3.5v4h4 M9 12.5h6 M9 16h6"/></svg>Reports</button>
           <button type="button" role="menuitem" data-open="SBFO_openCaFlags" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20.5V4 M6 4.5h11l-2.5 4 2.5 4H6"/></svg>Flags for CA</button>
+          <button type="button" role="menuitem" data-open="SBFO_openTax" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z M9 8.5h6 M9 12h6 M9 15.5h3"/></svg>Tax</button>
           <button type="button" role="menuitem" data-open="SBFO_openSources" hidden><i aria-hidden="true"></i>Data sources</button>
         </div>
       </div>
@@ -468,7 +469,7 @@ function refreshSessionKey() {
 const ROLES = { admin: "Admin", management: "Management", ea: "Executive Assistant", employee: "Employee" };
 const roleOf = u => !u ? "" : ROLES[u.role] ? u.role : "management";
 const SECTIONS = { finance: "Financial data", cards: "Credit cards", resources: "Resources", sources: "Data sources", reports: "Reports", caflags: "Flags for CA" };
-const RIGHTS = { raise: "Debit note contributor", submit: "Invoices attached & debit note submitted", committed: "Committed payment dates", paid: "Payment received", pay: "Credit card payments", upload: "Add to Resources", calendar: "Calendar edit" };
+const RIGHTS = { raise: "Debit note contributor", submit: "Invoices attached & debit note submitted", committed: "Committed payment dates", paid: "Payment received", pay: "Credit card payments", upload: "Add to Resources", calendar: "Calendar edit", calmail: "Calendar mails" };
 const DEFAULTS = {
   admin: { access: Object.keys(SECTIONS), rights: Object.keys(RIGHTS) },
   management: { access: Object.keys(SECTIONS).filter(k => k !== "caflags"), rights: [] },   // Flags for CA only when Admin ticks it
@@ -509,7 +510,7 @@ $("dash").addEventListener("load", passInsets);
 // Section links open the dashboard's own panels; each shows once the loaded dashboard offers it (desktop view only).
 $("dash").addEventListener("load", () => {
   let any = false;
-  const need = { SBFO_openCards: "cards", SBFO_openResources: "resources", SBFO_openSources: "sources", SBFO_openReports: "reports", SBFO_openCaFlags: "caflags", SBFO_openComparatives: "finance", SBFO_openCalendar: "finance", SBFO_openProfiles: "finance" }, mine = state.doc ? accessOf(me()) : [];
+  const need = { SBFO_openCards: "cards", SBFO_openResources: "resources", SBFO_openSources: "sources", SBFO_openReports: "reports", SBFO_openCaFlags: "caflags", SBFO_openComparatives: "finance", SBFO_openCalendar: "finance", SBFO_openProfiles: "finance", SBFO_openTax: "finance" }, mine = state.doc ? accessOf(me()) : [];
   for (const b of $("mods").querySelectorAll("[data-open]")) {
     let ok = false; try { ok = typeof $("dash").contentWindow[b.dataset.open] === "function" && mine.includes(need[b.dataset.open]); } catch (e) {}
     b.hidden = !ok; any = any || ok;
@@ -740,7 +741,7 @@ function renderAdmin() {
       '<button class="btn primary" type="submit">Add</button></form>' +
     '<p class="note">A role sets what a person starts with; tick or untick anything per person, and changing a role resets their ticks to that role\'s defaults. ' +
     '<b>Admin</b>: everything, including this page. <b>Management</b>: all sections except Flags for CA, no debit-note rights. <b>Flags for CA</b> (open points for the accountant or CA) is shown only to people you tick. <b>Executive Assistant</b>: Credit cards and Resources; records invoices attached &amp; debit note submitted, and committed payment dates. <b>Employee</b>: all sections, no debit-note rights.</p>' +
-    '<p class="note"><b>Debit note contributor</b> raises debit notes and resolves reconciliation. The other rights are the steps after it (invoices attached &amp; submitted, committed payment date, payment received), so different people can record them. <b>Credit card payments</b> records what was paid to the bank on each card statement, in full or in part. <b>Calendar edit</b> lets the person add, change, move and delete entries in the Calendar. <b>Add to Resources</b> lets the person upload documents into Resources.</p></section>' +
+    '<p class="note"><b>Debit note contributor</b> raises debit notes and resolves reconciliation. The other rights are the steps after it (invoices attached &amp; submitted, committed payment date, payment received), so different people can record them. <b>Credit card payments</b> records what was paid to the bank on each card statement, in full or in part. <b>Calendar edit</b> lets the person add, change, move and delete entries in the Calendar. <b>Calendar mails</b> puts the family's payments, EMIs, SIPs, insurance and tax dates in the person's daily mail (5 days before and on the day); the EA always gets bills and club bills on the day, and the EA and Admin get documents that are expiring. <b>Add to Resources</b> lets the person upload documents into Resources.</p></section>' +
 
     '<section class="blk"><h3>Update the dashboard</h3><p class="note" style="margin:0">Choose the unprotected dashboard file from your computer (Saurabh_Baid_Family_Office_Dashboard.html). It is encrypted in this browser and then published.</p>' +
     '<div class="inline"><input type="file" id="dFile" accept=".html,.htm,text/html"><button class="btn primary" type="button" id="dGo">Encrypt and publish</button></div></section>' +
