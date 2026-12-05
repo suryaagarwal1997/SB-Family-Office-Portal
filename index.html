@@ -193,6 +193,36 @@ input[type=file]::file-selector-button{font:inherit;font-size:13px;font-weight:5
 ol.steps{margin:8px 0;padding-left:20px;font-size:13px;color:var(--muted)}
 ol.steps li{margin:2px 0}
 a{color:var(--accent)}
+/* Admin: people at a glance (chips) and switches */
+.who{border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--ink);cursor:pointer;text-align:left;overflow-wrap:anywhere}
+.who:hover{color:var(--accent);text-decoration:underline}
+.sub{font-size:12px;color:var(--muted);margin-top:2px;font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font-size:11.5px;line-height:1.6;background:var(--chip);color:var(--ink);border-radius:999px;padding:0 9px;white-space:nowrap;border:1px solid transparent}
+.chip.r{background:transparent;border-color:var(--accent);color:var(--accent)}
+.chip.all{background:var(--accent);color:var(--surface)}
+td.nsum{white-space:nowrap;font-size:13px}
+.tg{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;user-select:none;position:relative}
+.tg input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.tg i{position:relative;flex:none;width:34px;height:20px;border-radius:999px;background:var(--line);transition:background-color .2s}
+.tg i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .2s}
+.tg input:checked + i{background:var(--accent)}
+.tg input:checked + i::after{transform:translateX(14px)}
+.tg input:focus-visible + i{outline:2px solid var(--focus);outline-offset:2px}
+.tg input:disabled + i{opacity:.5;cursor:progress}
+.tg.line{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.ph{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin:18px 0 2px}
+.ng{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin:16px 0 2px}
+details.nk{border-bottom:1px solid var(--line);padding:9px 0}
+details.nk summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;font-size:13.5px}
+details.nk summary::-webkit-details-marker{display:none}
+details.nk summary::before{content:"▸";color:var(--muted);display:inline-block;width:10px;transition:transform .2s}
+details.nk[open] summary::before{transform:rotate(90deg)}
+.nk-who{font-size:12.5px;color:var(--muted)}
+.nk-row{display:flex;align-items:center;gap:18px;padding:6px 0 6px 18px;font-size:13px}
+.nk-row > span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+@media (max-width:640px){.nk-row{gap:10px;padding-left:4px;font-size:12.5px}.nk-row .tg{gap:5px;font-size:12px}}
+@media (prefers-reduced-motion:reduce){.tg i,.tg i::after,details.nk summary::before{transition:none}}
 </style>
 </head>
 <body>
@@ -213,7 +243,7 @@ a{color:var(--accent)}
         <label class="lbl" for="lPw">Password</label>
         <input id="lPw" type="password" autocomplete="current-password" required>
       </div>
-      <label class="remember"><input type="checkbox" id="lRem"> Keep me signed in on this device</label>
+      <label class="remember"><input type="checkbox" id="lRem" checked> Keep me signed in on this device</label>
       <button class="btn primary wide" id="lGo" type="submit">Sign in</button>
       <div class="msg err" id="lMsg" role="alert" aria-live="assertive"></div>
     </form>
@@ -342,6 +372,13 @@ a{color:var(--accent)}
     <div id="admResult"></div>
     <div class="msg" id="admMsg" role="status" aria-live="polite" style="margin:-6px 0 10px"></div>
     <div id="admBody"></div>
+  </div>
+</dialog>
+<dialog id="person" aria-labelledby="pTitle">
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="pTitle" style="overflow-wrap:anywhere"></h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+    <div class="msg" id="pMsg" role="status" aria-live="polite" style="margin:-6px 0 10px"></div>
+    <div id="pBody"></div>
   </div>
 </dialog>
 
@@ -506,7 +543,7 @@ function refreshSessionKey() {
 const ROLES = { admin: "Admin", management: "Management", ea: "Executive Assistant", employee: "Employee" };
 const roleOf = u => !u ? "" : ROLES[u.role] ? u.role : "management";
 const SECTIONS = { finance: "Financial data", cards: "Credit cards", resources: "Resources", sources: "Data sources", reports: "Reports", caflags: "Flags for CA" };
-const RIGHTS = { raise: "Debit note contributor", submit: "Invoices attached & debit note submitted", committed: "Committed payment dates", paid: "Payment received", pay: "Credit card payments", upload: "Add to Resources", calendar: "Calendar edit", calmail: "Calendar mails" };
+const RIGHTS = { raise: "Debit note contributor", submit: "Invoices attached & debit note submitted", committed: "Committed payment dates", paid: "Payment received", pay: "Credit card payments", upload: "Add to Resources", calendar: "Calendar edit" };   // "Calendar mails" is now under Admin → Mails & notifications
 const DEFAULTS = {
   admin: { access: Object.keys(SECTIONS), rights: Object.keys(RIGHTS) },
   management: { access: Object.keys(SECTIONS).filter(k => k !== "caflags"), rights: [] },   // Flags for CA only when Admin ticks it
@@ -580,6 +617,11 @@ const dashCloseAll = next => { try { const w = $("dash").contentWindow; if (w.SB
 for (const b of $("mods").querySelectorAll("[data-open]")) b.onclick = () => { dashCloseAll(b.dataset.open); SBFO_SHELL.setActive(b.dataset.open); try { $("dash").contentWindow[b.dataset.open](); } catch (e) {} };
 $("mods").querySelector("[data-home]").onclick = () => { dashCloseAll(); SBFO_SHELL.setActive(null); };
 $("dash").addEventListener("load", () => SBFO_SHELL.setActive(null));
+// Search lives in the dashboard (its floating button); Ctrl+K or / pressed while the top bar has focus opens it too
+document.addEventListener("keydown", e => {
+  if ($("app").hidden || document.querySelector("dialog[open]")) return;
+  try { const w = $("dash").contentWindow; if (w.SBFO_searchKey && w.SBFO_searchKey(e)) w.focus(); } catch (x) {}
+});
 // Account menu
 const acctMenu = $("acctMenu"), acctMenuBtn = $("acctMenuBtn");
 const setAcctMenu = open => { acctMenu.hidden = !open; acctMenuBtn.setAttribute("aria-expanded", String(open)); if (open) { const f = acctMenu.querySelector("[role=menuitem]"); if (f) f.focus(); } };
@@ -850,15 +892,34 @@ async function unlockFor(doc, user, ck) {
   if (!window.crypto || !crypto.subtle) { showLogin(); $("lMsg").textContent = "This browser can't open the dashboard. Use a current Chrome, Edge, Safari or Firefox."; return; }
   const s = readSession();
   if (s) {
-    try {
-      const doc = JSON.parse(await fetchRepoFile(CONFIG.usersPath)), u = findUser(doc, s.data.email);
-      // A removed user, a reset password or a replaced content key all end the saved session.
-      if (u && !(u.mustChange && doc.token)) { await unlockFor(doc, u, unb64(s.data.ck)); return enterApp(); }
-    } catch (e) {}
+    // Only a removed user, a reset password or a replaced content key end the saved session. A weak or missing connection
+    // doesn't: the person stays signed in and the app tries again.
+    let doc = null, bytes = null;
+    try { doc = JSON.parse(await fetchRepoFile(CONFIG.usersPath)); } catch (e) {}
+    if (!doc) return showOffline();
+    const u = findUser(doc, s.data.email);
+    if (u && !(u.mustChange && doc.token)) {
+      try { bytes = await fetchRepoFile(CONFIG.dashPath, true); } catch (e) {}
+      if (!bytes) return showOffline();
+      try {
+        const ck = unb64(s.data.ck);
+        state.html = await decryptDashboard(ck, bytes);
+        Object.assign(state, { doc, me: u.email, ck, pub: u.pub });
+        if (s.store === sessionStorage) saveSession(true);   // signed in before "Keep me signed in" was on by default: keep it from now on
+        return enterApp();
+      } catch (e) {}   // the content key was replaced: sign in again
+    }
     clearSession();
   }
   showLogin(s && s.data.email);
 })();
+function showOffline() {
+  showScreen("boot");
+  $("boot").innerHTML = '<div style="text-align:center;max-width:340px"><p style="margin:0 0 14px;line-height:1.5">Couldn\'t reach the Family Office right now. Check the internet connection. You are still signed in.</p>' +
+    '<button class="btn primary" type="button" id="bootRetry">Try again</button></div>';
+  $("bootRetry").onclick = () => location.reload();
+  window.addEventListener("online", () => location.reload(), { once: true });
+}
 
 let fails = 0;
 $("loginForm").onsubmit = async e => {
@@ -936,7 +997,7 @@ $("cpForm").onsubmit = async e => {
 };
 
 /* ---------- admin ---------- */
-function admMsg(text, ok) { const m = $("admMsg"); m.className = "msg " + (ok ? "ok" : "err"); m.textContent = text || ""; }
+function admMsg(text, ok) { const m = $("person").open ? $("pMsg") : $("admMsg"); m.className = "msg " + (ok ? "ok" : "err"); m.textContent = text || ""; }
 function showTemp(email, pw, what) {
   $("admResult").innerHTML = '<div class="result">' + esc(what) + ' Temporary password for <b>' + esc(email) + '</b>:<code>' + esc(pw) +
     '</code><button class="btn" type="button" id="copyTemp">Copy</button><div class="note" style="margin-top:6px">Share it privately. They\'ll choose their own password when they sign in. This is the only time it\'s shown.</div></div>';
@@ -944,26 +1005,48 @@ function showTemp(email, pw, what) {
 }
 function renderAdmin() {
   const d = state.doc;
+  const open = new Set([...$("admBody").querySelectorAll("details.nk[open]")].map(x => x.dataset.k));   // kept open across a save
+  const devs = state.pushDevs, appOff = u => devs && !devs[u.email];
+  // one line per person: what they can open (filled chips) and their rights (outlined chips); a click on the name opens the switches
   const rows = d.users.map(u => {
-    const self = u.email === state.me, e = esc(u.email);
-    return '<tr><td>' + e + (self ? '<span class="tag">you</span>' : '') + '</td><td>' + (self ? ROLES[roleOf(u)] : '<select class="rolesel" data-e="' + e + '" aria-label="Role for ' + e + '">' + Object.keys(ROLES).map(r => '<option value="' + r + '"' + (roleOf(u) === r ? " selected" : "") + ">" + ROLES[r] + "</option>").join("") + "</select>") + "</td>" + permCell(u, "access", SECTIONS, accessOf(u)) + permCell(u, "rights", RIGHTS, rightsOf(u)) +
-      '<td>' + (u.mustChange ? '<span class="warn">Must set password</span>' : 'Active') + '</td><td class="act"><div class="acts">' +
-      (self ? '<span class="note">Use “Change password”</span>' :
-        '<button class="btn" data-a="reset" data-e="' + e + '">Reset password</button>' +
-        
-        '<button class="btn danger" data-a="remove" data-e="' + e + '">Remove</button>') + '</div></td></tr>';
+    const self = u.email === state.me, e = esc(u.email), admin = roleOf(u) === "admin";
+    const chips = admin ? '<span class="chip all">Everything</span>' :
+      accessOf(u).map(k => '<span class="chip">' + esc(SECTIONS[k]) + "</span>").join("") + rightsOf(u).map(k => '<span class="chip r">' + esc(RIGHTS[k]) + "</span>").join("");
+    const nm = NOTIFY.filter(n => notifyOn(u, n.k, "mail")).length, np = NOTIFY.filter(n => notifyOn(u, n.k, "push")).length;
+    return '<tr><td><button class="who" type="button" data-p="' + e + '">' + e + "</button>" + (self ? '<span class="tag">you</span>' : "") +
+      '<div class="sub">' + ROLES[roleOf(u)] + (u.mustChange ? ' · <span class="warn">Must set password</span>' : "") + "</div></td>" +
+      '<td><div class="chips">' + (chips || '<span class="note">Nothing yet</span>') + "</div></td>" +
+      '<td class="nsum"><span title="Kinds of reminder sent by mail">✉ ' + nm + '</span> &nbsp;<span title="Kinds of reminder sent to the phone">📱 ' + np + "</span>" +
+      (appOff(u) ? '<div class="sub">App notifications off</div>' : "") + "</td></tr>";
+  }).join("");
+  // each kind of reminder, with who gets it by mail and on the phone; opened, a switch per person for each
+  const short = u => esc(u.email.split("@")[0]);
+  const tg = (u, n, ch) => '<label class="tg"><input type="checkbox" class="ntg" data-e="' + esc(u.email) + '" data-k="' + n.k + '" data-ch="' + ch + '"' +
+    (notifyOn(u, n.k, ch) ? " checked" : "") + ' aria-label="' + (ch === "mail" ? "Mail" : "Phone") + " · " + esc(n.t) + " · " + esc(u.email) + '"><i></i><span>' + (ch === "mail" ? "Mail" : "Phone") + "</span></label>";
+  const kinds = NOTIFY.map((n, i) => {
+    const onM = d.users.filter(u => notifyOn(u, n.k, "mail")), onP = d.users.filter(u => notifyOn(u, n.k, "push"));
+    return (i === 0 || NOTIFY[i - 1].g !== n.g ? '<div class="ng">' + esc(n.g) + "</div>" : "") +
+      '<details class="nk" data-k="' + n.k + '"' + (open.has(n.k) ? " open" : "") + "><summary><b>" + esc(n.t) + '</b><span class="nk-who">✉ ' + (onM.map(short).join(", ") || "nobody") +
+      " &nbsp;·&nbsp; 📱 " + (onP.map(short).join(", ") || "nobody") + "</span></summary>" +
+      '<p class="note" style="margin:6px 0 4px 18px">' + esc(n.d) + "</p>" +
+      d.users.map(u => '<div class="nk-row"><span>' + esc(u.email) + (appOff(u) ? ' <span class="sub">(app notifications off)</span>' : "") + "</span>" + tg(u, n, "mail") + tg(u, n, "push") + "</div>").join("") +
+      "</details>";
   }).join("");
   $("admBody").innerHTML =
     '<section class="blk"><h3>People with access</h3>' +
-    '<div class="tbl-wrap"><table><thead><tr><th>Email</th><th>Role</th><th>Can open</th><th>Rights</th><th>Status</th><th>Actions</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    '<div class="tbl-wrap"><table><thead><tr><th>Person</th><th>Can open · Rights</th><th>Reminders</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
+    '<p class="note" style="margin-top:4px">Click a name to change the role, what the person can open and their rights, or to reset the password or remove access. Filled chips are sections the person can open; outlined chips are rights.</p>' +
     '<form id="addForm" class="row" novalidate>' +
       '<div class="field"><label class="lbl" for="aEmail">Add email</label><input id="aEmail" type="email" autocapitalize="none" spellcheck="false" placeholder="name@alcoverealty.in"></div>' +
       '<div class="field"><label class="lbl" for="aRole">Role</label><select id="aRole"><option value="management">Management</option><option value="ea">Executive Assistant</option><option value="employee">Employee</option><option value="admin">Admin</option></select></div>' +
       '<div class="field"><label class="lbl" for="aPw">Temporary password</label><input id="aPw" type="text" spellcheck="false" autocomplete="off"></div>' +
       '<button class="btn primary" type="submit">Add</button></form>' +
-    '<p class="note">A role sets what a person starts with; tick or untick anything per person, and changing a role resets their ticks to that role\'s defaults. ' +
-    '<b>Admin</b>: everything, including this page. <b>Management</b>: all sections except Flags for CA, no debit-note rights. <b>Flags for CA</b> (open points for the accountant or CA) is shown only to people you tick. <b>Executive Assistant</b>: Credit cards and Resources; records invoices attached &amp; debit note submitted, and committed payment dates. <b>Employee</b>: all sections, no debit-note rights.</p>' +
-    '<p class="note"><b>Debit note contributor</b> raises debit notes and resolves reconciliation. The other rights are the steps after it (invoices attached &amp; submitted, committed payment date, payment received), so different people can record them. <b>Credit card payments</b> records what was paid to the bank on each card statement, in full or in part. <b>Calendar edit</b> lets the person add, change, move and delete entries in the Calendar. <b>Calendar mails</b> puts the family\'s payments, EMIs, SIPs, insurance and tax dates in the person\'s daily mail (5 days before and on the day); the EA always gets bills and club bills on the day, and the EA and Admin get documents that are expiring. <b>Add to Resources</b> lets the person upload documents into Resources.</p></section>' +
+    '<p class="note">A role sets what a person starts with; switch anything on or off per person, and changing a role puts the switches back to that role\'s defaults. ' +
+    '<b>Admin</b>: everything, including this page. <b>Management</b>: all sections except Flags for CA, no debit-note rights. <b>Flags for CA</b> (open points for the accountant or CA) is shown only to people you switch it on for. <b>Executive Assistant</b>: Credit cards and Resources; records invoices attached &amp; debit note submitted, and committed payment dates. <b>Employee</b>: all sections, no debit-note rights.</p>' +
+    '<p class="note"><b>Debit note contributor</b> raises debit notes and resolves reconciliation. The other rights are the steps after it (invoices attached &amp; submitted, committed payment date, payment received), so different people can record them. <b>Credit card payments</b> records what was paid to the bank on each card statement, in full or in part. <b>Calendar edit</b> lets the person add, change, move and delete entries in the Calendar. <b>Add to Resources</b> lets the person upload documents into Resources.</p></section>' +
+
+    '<section class="blk"><h3>Mails &amp; notifications</h3><p class="note" style="margin:0 0 6px">Who gets each reminder, by mail (one mail a day at about 9:30 AM, none on Sunday) and on the phone (a notification for each kind, at the same time). Open a reminder to switch it on or off for each person. The phone needs the app with notifications turned on (“Turn on notifications” in the app\'s menu).</p>' +
+    kinds + "</section>" +
 
     '<section class="blk"><h3>Update the dashboard</h3><p class="note" style="margin:0">Choose the unprotected dashboard file from your computer (Saurabh_Baid_Family_Office_Dashboard.html). It is encrypted in this browser and then published.</p>' +
     '<div class="inline"><input type="file" id="dFile" accept=".html,.htm,text/html"><button class="btn primary" type="button" id="dGo">Encrypt and publish</button></div></section>' +
@@ -980,16 +1063,90 @@ function renderAdmin() {
   $("addForm").onsubmit = ev => { ev.preventDefault(); addUser(); };
   $("dGo").onclick = publishDashboard;
   $("tokGo").onclick = saveToken;
-  for (const b of $("admBody").querySelectorAll("button[data-a]")) b.onclick = () => userAction(b.dataset.a, b.dataset.e, b);
-  for (const s of $("admBody").querySelectorAll("select.rolesel")) s.onchange = () => setRole(s.dataset.e, s.value, s);
-  for (const k of $("admBody").querySelectorAll("input.permchk")) k.onchange = () => setPerm(k.dataset.e, k.dataset.kind, k.dataset.k, k.checked, k);
+  for (const b of $("admBody").querySelectorAll("button.who")) b.onclick = () => openPerson(b.dataset.p);
+  for (const k of $("admBody").querySelectorAll("input.ntg")) k.onchange = () => setNotify(k.dataset.e, k.dataset.k, k.dataset.ch, k.checked, k);
+  if ($("person").open) renderPerson(personOpen);
 }
-function permCell(u, kind, names, have) {
-  if (roleOf(u) === "admin") return '<td><div class="perms all">Everything</div></td>';
-  return '<td><div class="perms">' + Object.keys(names).map(k => '<label class="dnsw"><input type="checkbox" class="permchk" data-e="' + esc(u.email) + '" data-kind="' + kind + '" data-k="' + k + '"' +
-    (have.includes(k) ? " checked" : "") + "> <span>" + esc(names[k]) + "</span></label>").join("") + "</div></td>";
+/* ---------- one person: role, what they can open and their rights, as switches ---------- */
+let personOpen = "";
+function openPerson(email) { personOpen = email; $("pMsg").textContent = ""; renderPerson(email); $("person").showModal(); }
+function renderPerson(email) {
+  const u = findUser(state.doc, email);
+  if (!u) { $("person").close(); return; }
+  const self = u.email === state.me, admin = roleOf(u) === "admin";
+  const sw = (kind, k, label, on) => '<label class="tg line"><span>' + esc(label) + '</span><input type="checkbox" class="ptg" data-kind="' + kind + '" data-k="' + k + '"' + (on ? " checked" : "") + "><i></i></label>";
+  $("pTitle").textContent = u.email;
+  $("pBody").innerHTML =
+    '<div class="field"><label class="lbl" for="pRole">Role</label>' + (self ? "<div>" + ROLES[roleOf(u)] + ' <span class="note">(your own role can\'t be changed here)</span></div>' :
+      '<select id="pRole" class="rolesel">' + Object.keys(ROLES).map(r => '<option value="' + r + '"' + (roleOf(u) === r ? " selected" : "") + ">" + ROLES[r] + "</option>").join("") + "</select>" +
+      '<p class="note" style="margin:6px 0 0">Changing the role puts the switches back to that role\'s defaults.</p>') + "</div>" +
+    (admin ? '<p class="note">Admin can open everything and has every right, including the Admin page.</p>' :
+      '<h3 class="ph">Can open</h3><div>' + Object.keys(SECTIONS).map(k => sw("access", k, SECTIONS[k], accessOf(u).includes(k))).join("") + "</div>" +
+      '<h3 class="ph">Rights</h3><div>' + Object.keys(RIGHTS).map(k => sw("rights", k, RIGHTS[k], rightsOf(u).includes(k))).join("") + "</div>") +
+    '<p class="note" style="margin-top:14px">Mails and phone notifications are chosen under Admin → Mails &amp; notifications.</p>' +
+    (self ? '<p class="note">To change your password, use “Change password”.</p>' :
+      '<div class="acts" style="margin-top:14px"><button class="btn" type="button" id="pReset">Reset password</button><button class="btn danger" type="button" id="pRemove">Remove access</button></div>');
+  if (!self) {
+    $("pRole").onchange = () => setRole(u.email, $("pRole").value, $("pRole"));
+    // the result (a temporary password, or the removal) shows at the top of the Admin page
+    const act = a => () => { $("person").close(); $("admin").querySelector(".dlg").scrollTop = 0; userAction(a, u.email, $(a === "reset" ? "pReset" : "pRemove")); };
+    $("pReset").onclick = act("reset"); $("pRemove").onclick = act("remove");
+  }
+  for (const k of $("pBody").querySelectorAll("input.ptg")) k.onchange = () => setPerm(u.email, k.dataset.kind, k.dataset.k, k.checked, k);
 }
-$("adminBtn").onclick = () => { $("admResult").innerHTML = ""; admMsg(""); renderAdmin(); $("admin").showModal(); };
+$("adminBtn").onclick = () => {
+  $("admResult").innerHTML = ""; admMsg(""); renderAdmin(); $("admin").showModal();
+  // which people have the app with notifications on (shown next to their names)
+  dashConnector({ action: "pushStatus" }).then(r => { if (r && r.devices) { state.pushDevs = r.devices; if ($("admin").open) renderAdmin(); } }).catch(() => {});
+};
+
+/* ---------- mails & notifications: who gets each kind of reminder, by mail and on the phone ----------
+   Kept per person as "notify" in users.json ({ cardDue: { mail: true, push: false }, ... }), which the connector reads for the daily
+   reminders. Where Admin hasn't chosen, the person's rights decide (as the connector did before), and the phone follows the mail.
+   The keys and names are the same as NOTIFY_KINDS in the connector. */
+const NOTIFY = [
+  { k: "cardDue", g: "Credit cards and debit notes", t: "Card payment due within 5 days", d: "A card statement has to be paid to the bank in 5 days or less, or is overdue. Admin gets a short summary; everyone else the full details." },
+  { k: "unentered", g: "Credit cards and debit notes", t: "Card statement not entered, payment due", d: "A statement nobody has entered in the portal still has to be paid: every day from 7 days before its due date." },
+  { k: "stmt", g: "Credit cards and debit notes", t: "Card statement generated", d: "On the day a card statement is generated, to share it with accounts for the debit notes." },
+  { k: "dnPending", g: "Credit cards and debit notes", t: "Debit notes not raised", d: "Every day until the debit notes on a statement are raised, with the date the bank has to be paid by." },
+  { k: "unbilled", g: "Credit cards and debit notes", t: "Shraddha Baid's ICICI unbilled spends", d: "From the 19th until the debit notes on Shraddha Baid's ICICI unbilled spends are raised." },
+  { k: "recon", g: "Credit cards and debit notes", t: "Reconciliation pending", d: "Card charges marked Pending reconciliation, until each gets a debit note or goes to drawings." },
+  { k: "companiesDue", g: "Credit cards and debit notes", t: "Card payment due: companies yet to pay", d: "When a card payment is due in 5 days or less: the companies that haven't paid their debit notes on that statement." },
+  { k: "noCommit", g: "Credit cards and debit notes", t: "Committed payment date not entered", d: "Debit notes submitted to a company without a committed payment date written on the portal." },
+  { k: "noDateWeekly", g: "Credit cards and debit notes", t: "No payment date from the company (Mondays)", d: "Every Monday: debit notes where the company gave no payment date." },
+  { k: "latePay", g: "Credit cards and debit notes", t: "Committed payment date passed", d: "The committed payment date has passed and the payment hasn't come." },
+  { k: "bills", g: "Family dates", t: "Bills and club bills", d: "Bills and club bills from the Calendar, on the day they are generated." },
+  { k: "calendar", g: "Family dates", t: "Payments and dates coming up", d: "Payments, EMIs, SIPs, insurance premiums and tax dates from the Calendar, 5 days before and on the day." },
+  { k: "docs", g: "Family dates", t: "Documents expiring", d: "A passport or licence expiring: from 2 months before (Mondays), then every day in the last 7 days and after it expires." }
+];
+function notifyDefault(u, k) {
+  const admin = roleOf(u) === "admin", r = admin ? [] : rightsOf(u);
+  const ea = !admin && (roleOf(u) === "ea" || r.includes("submit") || r.includes("committed")), dn = !admin && r.includes("raise"), pay = !admin && (dn || r.includes("pay"));
+  const calm = Array.isArray(u.rights) ? u.rights.includes("calmail") : admin;   // the former "Calendar mails" right
+  return !!{ stmt: ea, dnPending: dn || admin, unbilled: dn, recon: dn, noCommit: ea, noDateWeekly: ea, latePay: ea, cardDue: pay || admin,
+    companiesDue: ea, unentered: pay || admin, bills: ea, calendar: calm, docs: ea || admin }[k];
+}
+function notifyOn(u, k, ch) {
+  const n = u.notify && u.notify[k];
+  if (n && typeof n[ch] === "boolean") return n[ch];
+  if (ch === "push" && n && typeof n.mail === "boolean") return n.mail;
+  return notifyDefault(u, k);
+}
+function setNotify(email, k, ch, on, box) {
+  const n = NOTIFY.find(x => x.k === k); if (!n) return;
+  const what = n.t + (ch === "mail" ? " (mail)" : " (phone)");
+  box.disabled = true; admMsg("");
+  commitChange((on ? "Send " : "Stop ") + what + " for " + email, async doc => {
+    const u = findUser(doc, email);
+    if (!u) throw new Error(email + " no longer has access.");
+    const cur = { mail: notifyOn(u, k, "mail"), push: notifyOn(u, k, "push") };
+    cur[ch] = on;
+    u.notify = Object.assign({}, u.notify, { [k]: cur });
+    Object.assign(u, { updated: new Date().toISOString(), updatedBy: state.me });
+    return [usersFile(doc)];
+  }).then(() => { renderAdmin(); admMsg(email + (on ? " now gets " : " no longer gets ") + what + ".", true); })
+    .catch(err => { renderAdmin(); admMsg(err.message || "Couldn't save. Try again."); });
+}
 
 async function run(btn, label, fn) {
   const old = btn.textContent; btn.disabled = true; btn.textContent = label; admMsg("");
@@ -1018,7 +1175,8 @@ function setPerm(email, kind, key, on, box) {
     if (!u) throw new Error(email + " no longer has access.");
     const now = new Set(kind === "access" ? accessOf(u) : rightsOf(u));
     if (on) now.add(key); else now.delete(key);
-    u[kind] = Object.keys(names).filter(k => now.has(k));
+    // "calmail" (the former Calendar mails right) is kept: it still decides the calendar reminders until Admin chooses them under Mails & notifications
+    u[kind] = Object.keys(names).filter(k => now.has(k)).concat(kind === "rights" && Array.isArray(u.rights) && u.rights.includes("calmail") ? ["calmail"] : []);
     if (kind === "rights") delete u.dn;   // replaced by the explicit list
     Object.assign(u, { updated: new Date().toISOString(), updatedBy: state.me });
     return [usersFile(doc)];
