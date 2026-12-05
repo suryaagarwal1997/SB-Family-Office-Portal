@@ -20,11 +20,11 @@
    },
    "pub": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2q5A6NmylFh0F9TqXhKzx8a7pOoV+tHqOuEve7m31kY8iogMjS7AN778xAr9jiXTWI5UXWUVmfssfUukj7uMjVR4qtH3tDQrI3KwGJw6WI+Ler14QKD5vZ/4Zyg9t92TjG5l73WWCu0BRRCIunJ0uq2VIyvRE5ZcaL2I9vR51el2nsg8AD2lHOpMCOF9mITdzxHR0wqjdR6E7aLcIZqbxrnDJnX1DOUe4pAfCwSZENPpEAI5+yrEBr0jl/GphrkoHi+2Oi6OACIUJCxhGc73XDgW3icGB1l7YW2mhh3pDdf+fnKQHStFp3coIPlwVdUo4OWgzAi8loO7z8snv22OfwIDAQAB",
    "ck": "1rq5BqyMevDYNl2ddNcpiRDB0rp5nnwoLNKOb04IkWYXKRqN/V5Fqhtd98ckMH3P9OKPt4ixFdSnmqRwzzN8TTbLIN4KtasvZYAiExUf+Zmz0lJBZNuELjV2bPfntvM63tdDIULnhcS65fiicuCM2vL2162m6KBOXsbx5Gjn6bwHMLZa9SAV4pG/Aj0m7AqHFjQnX0EJpjPExEHlJfUieKxf45JHTXwp2WJLz+3lhsor3+uiI9JqX4JjmLXrQG9S7hu0o2T5YWq0iClt5zUevQ6ACNBsQp9nRmllLQ0nbzbbnzsVKipBqWFaBOSQnPnUfXVtJxnNBuUDO+AcGJYI0A==",
-   "updated": "2026-12-05T19:23:15.979Z",
+   "updated": "2026-12-05T20:06:06.565Z",
    "updatedBy": "surya.agarwal@alcoverealty.in",
    "notify": {
     "bills": {
-     "mail": true,
+     "mail": false,
      "push": true
     }
    }
