@@ -641,6 +641,8 @@ if ("serviceWorker" in navigator && location.protocol === "https:") navigator.se
    On an iPhone this works only in the app added to the Home Screen (iOS 16.4 or later). */
 const PUSH_OK = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && location.protocol === "https:";
 const PUSH_API = /^https:\/\/script\.google(usercontent)?\.com\/macros\/s\/[\w-]+\/exec$/;
+// A Google Workspace account gives the connector's address as .../a/macros/<domain>/s/.../exec; the plain form is the same web app.
+const apiOf = u => String(u || "").trim().replace(/^https:\/\/script\.google\.com\/a\/macros\/[^/]+\/s\//, "https://script.google.com/macros/s/");
 let pushCfg = null;
 function dashConnector(body) {
   let w = null; try { w = $("dash").contentWindow; } catch (e) {}
@@ -648,7 +650,7 @@ function dashConnector(body) {
   return w.connector(body);
 }
 async function pushConfig() {
-  if (!pushCfg) { const r = await dashConnector({ action: "pushConfig" }); pushCfg = r.ready ? r : { ready: false }; }
+  if (!pushCfg) { const r = await dashConnector({ action: "pushConfig" }); pushCfg = r.ready ? Object.assign({}, r, { api: apiOf(r.api) }) : { ready: false }; }
   return pushCfg;
 }
 function deviceName() {
@@ -728,7 +730,7 @@ $("dash").addEventListener("load", () => setTimeout(pushCheck, 1200));
 let cardNow = null;
 function pushCard(c) {
   if (!c || !c.title) return;
-  cardNow = c;
+  c = Object.assign({}, c, { api: apiOf(c.api) }); cardNow = c;
   $("pcTitle").textContent = String(c.title); $("pcBody").textContent = String(c.body || "");
   $("pcBtns").hidden = !(c.kind === "reminder" && c.id && c.ack && PUSH_API.test(c.api || ""));
   $("pcMsg").textContent = ""; $("pcMsg").className = "msg";
@@ -765,7 +767,7 @@ function setBell(n) {
 async function inboxLoad() {
   if (!state.doc) return;
   const r = await dashConnector({ action: "pushInbox", email: state.me });
-  inboxItems = r.items || [];
+  inboxItems = (r.items || []).map(it => Object.assign({}, it, { api: apiOf(it.api) }));
   setBell(r.pending || 0);
 }
 const whenText = iso => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
