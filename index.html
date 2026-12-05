@@ -249,6 +249,8 @@ dialog.rem{width:min(980px,calc(100vw - 32px))}
 .ntf .app{display:flex;justify-content:space-between;font-size:11.5px;color:#555;margin-bottom:1px}
 .ntf b{display:block;font-weight:600}
 .ntf .bd{white-space:pre-line;color:#222}
+.rm-time{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;font-size:13px}
+.rm-time select{width:auto;min-width:120px;padding:6px 10px}
 .rm-who{margin-top:18px}
 .rm-row{display:flex;align-items:center;gap:18px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
 .rm-row > span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -1062,7 +1064,7 @@ function renderAdmin() {
     const off = reminderOff(d, n.k), onM = d.users.filter(u => notifyOn(u, n.k, "mail")).length, onP = d.users.filter(u => notifyOn(u, n.k, "push")).length;
     return (i === 0 || NOTIFY[i - 1].g !== n.g ? (i ? "</div>" : "") + '<div class="ng">' + esc(n.g) + '</div><div class="rk-grid">' : "") +
       '<button type="button" class="rk' + (off ? " off" : "") + '" data-k="' + n.k + '"><b>' + esc(n.t) + '</b><span class="rk-s">' + esc(n.d) + "</span>" +
-      '<span class="rk-f"><span class="pill">' + (off ? "Off" : "On") + "</span>" + (off ? "Not sent to anyone" : "✉ " + onM + " &nbsp;📱 " + onP) + "</span></button>";
+      '<span class="rk-f"><span class="pill">' + (off ? "Off" : "On") + "</span>" + (off ? "Not sent to anyone" : "✉ " + onM + " &nbsp;📱 " + onP + " · phone at " + clock12(pushTimeOf(d, n.k))) + "</span></button>";
   }).join("") + "</div>";
   $("admBody").innerHTML =
     '<section class="blk"><h3>People with access</h3>' +
@@ -1077,7 +1079,7 @@ function renderAdmin() {
     '<b>Admin</b>: everything, including this page. <b>Management</b>: all sections except Flags for CA, no debit-note rights. <b>Flags for CA</b> (open points for the accountant or CA) is shown only to people you switch it on for. <b>Executive Assistant</b>: Credit cards and Resources; records invoices attached &amp; debit note submitted, and committed payment dates. <b>Employee</b>: all sections, no debit-note rights.</p>' +
     '<p class="note"><b>Debit note contributor</b> raises debit notes and resolves reconciliation. The other rights are the steps after it (invoices attached &amp; submitted, committed payment date, payment received), so different people can record them. <b>Credit card payments</b> records what was paid to the bank on each card statement, in full or in part. <b>Calendar edit</b> lets the person add, change, move and delete entries in the Calendar. <b>Add to Resources</b> lets the person upload documents into Resources.</p></section>' +
 
-    '<section class="blk"><h3>Reminders</h3><p class="note" style="margin:0 0 6px">Every reminder the portal sends: by mail (one mail a day at about 9:30 AM, none on Sunday) and on the phone (a notification for each kind, at the same time). Click a reminder to see its mail and phone notification, choose who gets it, or switch it off.</p>' +
+    '<section class="blk"><h3>Reminders</h3><p class="note" style="margin:0 0 6px">Every reminder the portal sends: by mail (one mail a day at about 9:30 AM, none on Sunday) and on the phone (a notification for each kind, at the time set for it, spread over the day so people read them). Just before a notification goes, the reminder is checked again, so anything settled since the morning is not sent. Click a reminder to see its mail and phone notification, set the phone time, choose who gets it, or switch it off.</p>' +
     kinds + "</section>" +
 
     '<section class="blk"><h3>Update the dashboard</h3><p class="note" style="margin:0">Choose the unprotected dashboard file from your computer (Saurabh_Baid_Family_Office_Dashboard.html). It is encrypted in this browser and then published.</p>' +
@@ -1235,6 +1237,22 @@ const SAMPLE = {
   docs: { subject: "Expiring: Saurabh Baid's passport expires on 20 Jan 2027", title: "Saurabh Baid: Passport expires · 20 Jan 2027 (in 46 days)", lines: [],
     ask: "This document is getting expired. Kindly update the document and upload it in the Resources tab." }
 };
+/* The time each kind's phone notification lands (the mail stays at about 9:30 AM). Same defaults as PUSH_TIMES in the connector;
+   Admin's choice is kept in users.json as "pushTime". Spread over the day so they are read, not cleared together. */
+const PUSH_TIMES = { cardDue: "10:00", unentered: "10:00", calendar: "10:30", stmt: "11:00", dnPending: "11:00", unbilled: "11:00", companiesDue: "11:30",
+  recon: "12:30", docs: "12:30", noCommit: "15:00", latePay: "15:00", noDateWeekly: "15:00", bills: "16:00" };
+const pushTimeOf = (doc, k) => (doc.pushTime && /^\d\d:\d\d$/.test(doc.pushTime[k] || "") ? doc.pushTime[k] : PUSH_TIMES[k]) || "10:00";
+const clock12 = t => { const [h, m] = t.split(":").map(Number); return (h % 12 || 12) + ":" + String(m).padStart(2, "0") + " " + (h < 12 ? "AM" : "PM"); };
+const PUSH_SLOTS = (() => { const l = []; for (let m = 8 * 60; m <= 20 * 60; m += 15) l.push(String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0")); return l; })();
+function setPushTime(k, t, box) {
+  const n = NOTIFY.find(x => x.k === k); if (!n || !PUSH_SLOTS.includes(t)) return;
+  box.disabled = true; admMsg("");
+  commitChange("Phone notification time for " + n.t + ": " + t, async doc => {
+    doc.pushTime = Object.assign({}, doc.pushTime, { [k]: t });
+    return [usersFile(doc)];
+  }).then(() => { renderAdmin(); admMsg("The phone notification for “" + n.t + "” now lands at about " + clock12(t) + ".", true); })
+    .catch(err => { renderAdmin(); admMsg(err.message || "Couldn't save. Try again."); });
+}
 const nameOfEmail = (u, n) => roleOf(u) === "ea" ? "EA to Saurabh Baid" : u.email.split("@")[0].split(/[._-]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(" ");
 const pushTitle = t => t.length <= 80 ? t : t.slice(0, 79).replace(/\s+\S*$/, "") + "…";   // as the connector trims it
 let remindOpen = "";
@@ -1254,12 +1272,15 @@ function renderRemind(k) {
       '<div class="mail-b"><p>Dear ' + esc(first ? nameOfEmail(first) : "…") + ",</p>" +
       '<div class="mail-sec' + (s.urgent ? " urgent" : "") + '"><b>' + esc(s.title) + "</b>" + (s.lines.length ? "<ul>" + s.lines.map(l => "<li>" + esc(l) + "</li>").join("") + "</ul>" : "") + (s.ask ? "<div><b>" + esc(s.ask) + "</b></div>" : "") + "</div>" +
       '<p><a>Open the portal</a></p><p class="fine">This is an automatic reminder from the Saurabh Baid Family Office portal. One mail a day (none on Sunday) with everything due.</p></div></div></div>' +
-    '<div><p class="rm-cap">Phone notification</p><div class="phone"><div class="clock">9:30</div><div class="ntf"><span class="ic">SB</span><div class="tx"><div class="app"><span>Family Office</span><span>now</span></div><b>' + esc(pushTitle(s.subject)) + '</b><div class="bd">' + esc(body) + "</div></div></div></div></div></div>" +
+    '<div><p class="rm-cap">Phone notification</p>' +
+      '<label class="rm-time"><span>Lands on the phone at about</span><select id="rTime">' + PUSH_SLOTS.map(t => '<option value="' + t + '"' + (t === pushTimeOf(d, k) ? " selected" : "") + ">" + clock12(t) + "</option>").join("") + "</select></label>" +
+      '<div class="phone"><div class="clock">' + clock12(pushTimeOf(d, k)).replace(/ (AM|PM)$/, "") + '</div><div class="ntf"><span class="ic">SB</span><div class="tx"><div class="app"><span>Family Office</span><span>now</span></div><b>' + esc(pushTitle(s.subject)) + '</b><div class="bd">' + esc(body) + "</div></div></div></div></div></div>" +
     '<p class="note" style="margin-top:10px">Sample figures. On the day, the mail and notification carry the real statements, debit notes and dates. A person with several reminders due gets them together in one mail (each as a section like the one above) and a separate phone notification for each kind.' + (s.note ? " " + esc(s.note) : "") + "</p>" +
     '<div class="rm-who"><h3 class="ph">Who gets it</h3>' +
     d.users.map(u => '<div class="rm-row"><span>' + esc(u.email) + '<span class="sub">' + ROLES[roleOf(u)] + (devs && !devs[u.email] ? " · app notifications off on their phone" : "") + "</span></span>" + tg(u, "mail") + tg(u, "push") + "</div>").join("") +
     '<p class="note" style="margin-top:8px">The phone notification reaches only people who have turned on notifications in the app (“Turn on notifications” in the app\'s menu).</p></div>';
   $("rOn").onchange = () => setReminderOff(k, !$("rOn").checked, $("rOn"));
+  $("rTime").onchange = () => setPushTime(k, $("rTime").value, $("rTime"));
   for (const b of $("rBody").querySelectorAll("input.rtg")) b.onchange = () => setNotify(b.dataset.e, k, b.dataset.ch, b.checked, b);
 }
 
