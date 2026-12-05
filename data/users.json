@@ -43,8 +43,9 @@
    },
    "pub": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzR07u6AL4twDebpW+eNWuQUB8ZN0vcJ/hfNZi5kmdet1tZwlcF/Mdv1xltJ3ANHVsmQhfEUm7bQjdwPGWAQ01/GremOO8DtVCqRZOoeIkXEA1bAEnV5NBzVMhX5X0tTK/XG3gw09nDw29e/ubxQx781OVJuC81vbtqPf1ca07fuHeU3PIDe+/xCS62/iwc5ZMKoUBlosAiZSdOgUJOVQRkr7+7Y1R6fJ7iHrrfIv1bVyVwhvL30DIPmtXteFrYMRNhm1/PY2GKwRSIUSvzMJ+90IclOcrC5s02cSk/B6NL1m5k//krc1eVkgKb7FEy+FCXaaDnU96gNquJABABI83QIDAQAB",
    "ck": "l1GxNG1scO0Hnq7ejh+a/ww1Q3lDqlGpazovTEKmAH6J04IVh8Cr+Hg40gUXdcPv0ZmjP89Wte9CrFDOXmRsTg1JjvTyXGuKwzkW+EaiBuICmeF1euq0fEXnUSL6OCnlXyg40q7815IM73bhZq7L/0RoFsYBoPKPL/ul0Ybhm1mv4haLiBq1gwa0UO19bUnuzU9SAn3tu+toKQUOEF/2SNdAii1h65uMhEqPyObIFzJ0MrtiN1ABUmMsMVh5OXMgebWHsXzy7DxGyQbfqjS0MWadI0r8IQrQxwT+mb9nKecv68MwCu+DgzvSNeHKii250Q92BKZSYKEhOXv+7LkH7w==",
-   "updated": "2026-11-23T10:45:45.916Z",
-   "updatedBy": "finance.srpl@alcoverealty.in"
+   "updated": "2026-12-05T20:01:06.389Z",
+   "updatedBy": "surya.agarwal@alcoverealty.in",
+   "name": "Kishor"
   },
   {
    "email": "sb@alcoverealty.in",
@@ -138,14 +139,15 @@
    },
    "pub": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAr5aBMzUA2wBGcf8Zvu+ftYhi+TJlgR7qUGkB1juVSfQGmv1eNbt9eb+lr6x44baafgF3u/Yjokhefl977OwqfmqAxyeHqvegeH3Q0zC9Fd3V9yPBfWe4Vmm5UR+pNJ4S/m1LrfhA8Bbk9sN2tRmnPg7NV9Hya4mm+k8xAem/31kw61js3UL/y7fgoni7kvcsWbgVFBN6u0mTHNlsfIQsGGAVLOs8Slk9lWd7U4hd+LACsHX7Eez+eNXCM2P2pcitRHB9Hn4bLfJuImq4atGkVQHD0NCwZQyA2/8BsubQTZ9Vj5tZqjH8TThUjM/YzzBY2J3HwTGDHMg669xRRCAZOQIDAQAB",
    "ck": "LkrDNmewZ9IsvotmUOR5nF1gIJ23LR7QcWK+peNhSe2se/tM0zuZNnp8JzRP6mqugbIGxix98GG5umimkOwgwJHyxQRWXHiGZTfcPFL30hcewlE5RYx308ddJ112mrap6yX2b929ogy+MNbnsF6y/G+Y6HmV0qsn69aqh5U0mvmRQjHC1ZVT+Z8twd77zDdolJd+tNeZ4xaAd76yPsM5X1mo1mea0xRAAMob2ixOnigvy0jnaU4yr2YMONLSOt17/8DqFZFh4lJUseTrlUg+N8FWqi0bcyHXx1OmwdDR+1bxaN0FhhXcW5dgW7HXsZDd1Hb9XiNhJ7z0YLxld/DVfw==",
-   "updated": "2026-12-03T17:04:20.249Z",
+   "updated": "2026-12-05T20:01:06.389Z",
    "updatedBy": "surya.agarwal@alcoverealty.in",
    "rights": [
     "submit",
     "committed",
     "upload",
     "calendar"
-   ]
+   ],
+   "name": "Hina"
   }
  ]
 }
