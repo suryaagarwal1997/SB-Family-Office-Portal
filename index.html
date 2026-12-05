@@ -149,6 +149,15 @@ html.mobile.app-on body{width:100%}
 
 /* dialogs */
 dialog{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);box-shadow:var(--shadow);padding:0;width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px)}
+.pushbar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:50;max-width:460px;margin:0 auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px}
+.pushbar .pb-t{display:grid;gap:3px;font-size:13.5px}.pushbar .pb-t span{color:var(--muted);font-size:12.5px}
+.pushbar .pb-b{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}.pushbar .msg{margin-top:6px;min-height:0}
+.btn.bell{position:relative;padding:6px 9px;display:inline-grid;place-items:center}.btn.bell svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.btn.bell.on::after{content:"";position:absolute;top:4px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--loss);box-shadow:0 0 0 2px var(--surface)}
+.in-list{display:grid;gap:10px}.in-item{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.in-item.pending{border-color:var(--loss)}.in-item h3{margin:0;font-size:14px;font-weight:600;display:flex;gap:8px;align-items:baseline;justify-content:space-between}
+.in-item h3 small{font-weight:400;color:var(--muted);font-size:11.5px;white-space:nowrap}.in-item p{margin:6px 0 0;font-size:13px;line-height:1.45;white-space:pre-line}
+.in-item .tag{display:inline-block;margin-top:8px;font-size:11.5px;color:var(--loss);font-weight:600}.in-item .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 dialog.big{width:min(880px,calc(100vw - 32px))}
 dialog::backdrop{background:rgba(6,20,16,.55)}
 .dlg{padding:24px 24px 20px;overflow:auto;max-height:calc(100dvh - 34px)}
@@ -262,11 +271,13 @@ a{color:var(--accent)}
     <nav class="bar-acts">
       <button class="btn" id="mobileBtn" type="button" hidden>Mobile app</button>
       <button class="btn" id="adminBtn" type="button" hidden>Admin</button>
+      <button class="btn bell" id="bellBtn" type="button" aria-label="Notifications" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z M10 20.5a2 2 0 0 0 4 0"/></svg></button>
       <div class="acct">
         <button class="acct-b" id="acctMenuBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="acctMenu"><span class="av" id="acctAv" aria-hidden="true"></span><span class="acct-n" id="acctName">Account</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
         <div class="acct-menu" id="acctMenu" role="menu" hidden>
           <div class="acct-h"><span class="who" id="who"></span><span class="rolechip" id="roleChip" hidden></span></div>
           <button type="button" role="menuitem" id="acctBtn">Change password</button>
+          <button type="button" role="menuitem" id="pushBtn" hidden>Turn on notifications</button>
           <button type="button" role="menuitem" data-signout>Sign out</button>
         </div>
       </div>
@@ -275,6 +286,31 @@ a{color:var(--accent)}
   <iframe id="dash" title="Portfolio dashboard"></iframe>
 </div>
 <div id="safearea" aria-hidden="true"></div>
+
+<!-- Phone notifications: the offer to turn them on, and the card a tapped notification opens -->
+<div class="pushbar" id="pushBar" role="region" aria-label="Notifications" hidden>
+  <div class="pb-t"><b>Get reminders on this phone?</b><span>A small notification when something needs you, such as logging in to Highrise.</span></div>
+  <div class="pb-b"><button class="btn" type="button" id="pushLater">Not now</button><button class="btn primary" type="button" id="pushOn">Turn on</button></div>
+  <div class="msg" id="pushMsg" role="status" aria-live="polite"></div>
+</div>
+<dialog id="inbox" aria-labelledby="inTitle">
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="inTitle">Notifications</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+    <div id="inList" class="in-list"></div>
+    <div class="msg" id="inMsg" role="status" aria-live="polite"></div>
+  </div>
+</dialog>
+<dialog id="pcard" aria-labelledby="pcTitle">
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="pcTitle"></h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+    <p id="pcBody" style="white-space:pre-line;margin:0 0 16px;line-height:1.5"></p>
+    <div id="pcBtns" style="display:grid;gap:8px">
+      <button class="btn primary wide" type="button" data-snooze="later">Remind me after 2 hours</button>
+      <button class="btn wide" type="button" data-snooze="tomorrow">Remind me tomorrow instead</button>
+    </div>
+    <div class="msg" id="pcMsg" role="status" aria-live="polite"></div>
+  </div>
+</dialog>
 
 <dialog id="acct" aria-labelledby="acctTitle">
   <div class="dlg">
@@ -485,7 +521,7 @@ const rightsOf = u => !u ? [] : roleOf(u) === "admin" ? DEFAULTS.admin.rights :
 const findUser = (doc, email) => doc.users.find(u => u.email === normEmail(email));
 const me = () => findUser(state.doc, state.me);
 // Absolute addresses: these can be called from the dashboard frame, where a relative one would resolve against the frame's blob: address.
-function signOut() { clearSession(); if (state.blobUrl) URL.revokeObjectURL(state.blobUrl); location.replace(location.href.split("#")[0]); }
+function signOut() { pushForget(); clearSession();if (state.blobUrl) URL.revokeObjectURL(state.blobUrl); location.replace(location.href.split("#")[0]); }
 
 /* ---------- screens ---------- */
 function showScreen(id) {
@@ -597,6 +633,188 @@ $("mobileBtn").onclick = () => SBFO_SHELL.setView("mobile");
 
 /* Caches only the public sign-in page and icons; the encrypted data and the sheet always come from the network. */
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+
+/* ---------- Phone notifications ----------
+   Each person can turn on notifications on their own phone (or computer). The phone gives a standard Web Push address,
+   which the Google Sheet connector keeps ("Push Devices" in the card tracker) with the person's email. The connector
+   wakes the phone with an empty push; the service worker then asks the connector for the text. No outside service.
+   On an iPhone this works only in the app added to the Home Screen (iOS 16.4 or later). */
+const PUSH_OK = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && location.protocol === "https:";
+const PUSH_API = /^https:\/\/script\.google(usercontent)?\.com\/macros\/s\/[\w-]+\/exec$/;
+let pushCfg = null;
+function dashConnector(body) {
+  let w = null; try { w = $("dash").contentWindow; } catch (e) {}
+  if (!w || typeof w.connector !== "function") return Promise.reject(new Error("Open the dashboard first, then try again."));
+  return w.connector(body);
+}
+async function pushConfig() {
+  if (!pushCfg) { const r = await dashConnector({ action: "pushConfig" }); pushCfg = r.ready ? r : { ready: false }; }
+  return pushCfg;
+}
+function deviceName() {
+  const ua = navigator.userAgent;
+  return /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android phone" : /Windows/.test(ua) ? "Windows computer" : /Mac/.test(ua) ? "Mac" : "Device";
+}
+let pushSaved = () => { try { return JSON.parse(localStorage.getItem("sbfo-push") || "{}"); } catch (e) { return {}; } };
+const b64uBytes = s => { const b = atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+async function pushRegister(cfg) {
+  if (!cfg.vapidKey || !PUSH_API.test(cfg.api || "")) throw new Error("Notifications aren't ready yet. Try again later.");
+  const reg = await navigator.serviceWorker.ready, key = b64uBytes(cfg.vapidKey);
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && sub.options && sub.options.applicationServerKey) {   // made with an older key: start again
+    const old = new Uint8Array(sub.options.applicationServerKey);
+    if (old.length !== key.length || old.some((x, i) => x !== key[i])) { await sub.unsubscribe(); sub = null; }
+  }
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  const endpoint = sub && sub.endpoint;
+  if (!endpoint) throw new Error("This device didn't give a notification address. Try again.");
+  // The service worker needs the connector's address to fetch a notification's text; it holds nothing else.
+  try { const c = await caches.open("sbfo-push"); await c.put("api", new Response(cfg.api)); } catch (e) {}
+  const last = pushSaved(), today = new Date().toISOString().slice(0, 10);
+  if (last.endpoint !== endpoint || last.email !== state.me || last.day !== today) {   // tell the connector at most once a day, or when something changed
+    await dashConnector({ action: "pushRegister", email: state.me, endpoint, device: deviceName() });
+    try { localStorage.setItem("sbfo-push", JSON.stringify({ endpoint, email: state.me, day: today })); } catch (e) {}
+  }
+  return endpoint;
+}
+// Signing out stops this device getting that person's notifications.
+function pushForget() {
+  const last = pushSaved(); if (!last.endpoint) return;
+  try { localStorage.removeItem("sbfo-push"); } catch (e) {}
+  dashConnector({ action: "pushRegister", endpoint: last.endpoint, email: last.email, off: true }).catch(() => {});
+}
+// After the dashboard opens: refresh this device's address quietly, or offer to turn notifications on (phones only).
+async function pushCheck() {
+  $("pushBtn").hidden = true;
+  if (!PUSH_OK || !state.doc) return;
+  let cfg; try { cfg = await pushConfig(); } catch (e) { return; }
+  if (!cfg.ready) return;
+  const perm = Notification.permission;
+  if (perm === "denied") return;
+  $("pushBtn").hidden = false;
+  $("pushBtn").textContent = perm === "granted" ? "Send a test notification" : "Turn on notifications";
+  if (perm === "granted") { pushRegister(cfg).catch(() => {}); return; }
+  let later = 0; try { later = Number(localStorage.getItem("sbfo-push-later")) || 0; } catch (e) {}
+  if (IS_PHONE && Date.now() > later) { $("pushMsg").textContent = ""; $("pushBar").hidden = false; }
+}
+async function pushTurnOn(say) {
+  const perm = await Notification.requestPermission();   // asked first, while the tap still counts (iPhone needs that)
+  if (perm !== "granted") { say(perm === "denied" ? "Notifications are blocked for this app. Turn them on in the phone's Settings → Notifications → Family Office." : "Notifications were not turned on.", false); return false; }
+  try {
+    await pushRegister(await pushConfig());
+    await dashConnector({ action: "pushTest", email: state.me });
+    say("Done. A test notification is on its way.", true);
+    $("pushBtn").textContent = "Send a test notification";
+    return true;
+  } catch (e) { say(e.message || "Couldn't turn notifications on. Try again.", false); return false; }
+}
+$("pushOn").onclick = async () => {
+  const b = $("pushOn"), m = $("pushMsg"); b.disabled = true;
+  const ok = await pushTurnOn((t, good) => { m.className = "msg " + (good ? "ok" : "err"); m.textContent = t; });
+  b.disabled = false;
+  if (ok) setTimeout(() => { $("pushBar").hidden = true; }, 3500);
+};
+$("pushLater").onclick = () => { try { localStorage.setItem("sbfo-push-later", String(Date.now() + 14 * 864e5)); } catch (e) {} $("pushBar").hidden = true; };
+$("pushBtn").onclick = async () => {
+  const say = (t, good) => { pushCard({ kind: "info", title: good ? "Notifications" : "Notifications: not turned on", body: t }); };
+  if (Notification.permission === "granted") {
+    try { await pushRegister(await pushConfig()); await dashConnector({ action: "pushTest", email: state.me }); say("A test notification is on its way to this device.", true); }
+    catch (e) { say(e.message || "Couldn't send the test. Try again.", false); }
+  } else await pushTurnOn(say);
+};
+$("dash").addEventListener("load", () => setTimeout(pushCheck, 1200));
+
+// The card a tapped notification opens: the full text, and for a reminder the same two buttons as on the notification.
+let cardNow = null;
+function pushCard(c) {
+  if (!c || !c.title) return;
+  cardNow = c;
+  $("pcTitle").textContent = String(c.title); $("pcBody").textContent = String(c.body || "");
+  $("pcBtns").hidden = !(c.kind === "reminder" && c.id && c.ack && PUSH_API.test(c.api || ""));
+  $("pcMsg").textContent = ""; $("pcMsg").className = "msg";
+  if (!$("pcard").open) $("pcard").showModal();
+}
+// "Remind me after 2 hours" / "Remind me tomorrow instead": sent with the reminder's own one-time code, so it works before signing in too.
+async function pushSnooze(c, choice) {
+  let p;
+  try { p = await (await fetch(c.api, { method: "POST", body: JSON.stringify({ action: "pushSnooze", id: c.id, ack: c.ack, choice }) })).json(); }
+  catch (e) { throw new Error("Couldn't save that. Check the internet connection and try again."); }
+  if (p.error) throw new Error(p.error === "Not allowed" ? "This reminder can't be changed any more." : p.error);
+  return p;
+}
+for (const b of $("pcBtns").querySelectorAll("[data-snooze]")) b.onclick = async () => {
+  const c = cardNow, m = $("pcMsg"); if (!c) return;
+  for (const x of $("pcBtns").querySelectorAll("button")) x.disabled = true;
+  try {
+    const p = await pushSnooze(c, b.dataset.snooze);
+    m.className = "msg ok"; m.textContent = "Okay. The next reminder comes " + (p.untilText || "later") + ".";
+    inboxLoad().catch(() => {});
+    setTimeout(() => $("pcard").close(), 2500);
+  } catch (e) { m.className = "msg err"; m.textContent = e.message; }
+  for (const x of $("pcBtns").querySelectorAll("button")) x.disabled = false;
+};
+
+/* The bell (top bar on a computer; in the app's header on a phone): this person's notifications of the last 30 days.
+   A red dot while a reminder is pending. */
+let inboxItems = [];
+function setBell(n) {
+  const b = $("bellBtn"); b.hidden = VIEW === "mobile";
+  b.classList.toggle("on", n > 0); b.setAttribute("aria-label", "Notifications" + (n ? " (" + n + " pending)" : ""));
+  try { const w = $("dash").contentWindow; if (w.SBFO_setBell) w.SBFO_setBell(n); } catch (e) {}
+}
+async function inboxLoad() {
+  if (!state.doc) return;
+  const r = await dashConnector({ action: "pushInbox", email: state.me });
+  inboxItems = r.items || [];
+  setBell(r.pending || 0);
+}
+const whenText = iso => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+function inboxRender() {
+  const list = $("inList"); list.textContent = "";
+  if (!inboxItems.length) { const p = document.createElement("p"); p.className = "note"; p.textContent = "No notifications in the last 30 days."; list.appendChild(p); return; }
+  for (const it of inboxItems) {
+    const d = document.createElement("div"); d.className = "in-item" + (it.pending ? " pending" : "");
+    const h = document.createElement("h3"), t = document.createElement("span"), s = document.createElement("small");
+    t.textContent = it.title; s.textContent = whenText(it.on); h.append(t, s); d.appendChild(h);
+    if (it.body) { const p = document.createElement("p"); p.textContent = it.body; d.appendChild(p); }
+    if (it.pending) {
+      const tag = document.createElement("span"); tag.className = "tag";
+      tag.textContent = it.snoozedUntil && new Date(it.snoozedUntil) > new Date() ? "Pending · next reminder " + whenText(it.snoozedUntil) : "Pending";
+      d.appendChild(tag);
+      if (it.ack && PUSH_API.test(it.api || "")) {
+        const acts = document.createElement("div"); acts.className = "acts";
+        for (const [choice, label] of [["later", "Remind me after 2 hours"], ["tomorrow", "Remind me tomorrow instead"]]) {
+          const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = label;
+          b.onclick = async () => {
+            for (const x of acts.querySelectorAll("button")) x.disabled = true;
+            try { const p = await pushSnooze(it, choice); $("inMsg").className = "msg ok"; $("inMsg").textContent = "Okay. The next reminder comes " + (p.untilText || "later") + "."; await inboxLoad(); inboxRender(); }
+            catch (e) { $("inMsg").className = "msg err"; $("inMsg").textContent = e.message; for (const x of acts.querySelectorAll("button")) x.disabled = false; }
+          };
+          acts.appendChild(b);
+        }
+        d.appendChild(acts);
+      }
+    }
+    list.appendChild(d);
+  }
+}
+async function openInbox() {
+  $("inMsg").textContent = ""; $("inMsg").className = "msg";
+  const list = $("inList"); list.textContent = ""; const p = document.createElement("p"); p.className = "note"; p.textContent = "Loading…"; list.appendChild(p);
+  if (!$("inbox").open) $("inbox").showModal();
+  try { await inboxLoad(); inboxRender(); }
+  catch (e) { list.textContent = ""; $("inMsg").className = "msg err"; $("inMsg").textContent = /Unknown request/.test(e.message) ? "The Google Sheet connector needs its update for notifications." : e.message; }
+}
+window.SBFO_SHELL.openInbox = openInbox;
+$("bellBtn").onclick = openInbox;
+$("dash").addEventListener("load", () => setTimeout(() => inboxLoad().catch(() => {}), 1500));
+setInterval(() => { if (!document.hidden && state.doc) inboxLoad().catch(() => {}); }, 5 * 60e3);
+if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.sbfoCard) pushCard(e.data.sbfoCard); });
+(function cardFromAddress() {
+  const u = new URL(location.href), c = u.searchParams.get("card"); if (!c) return;
+  u.searchParams.delete("card"); history.replaceState(null, "", u.href);
+  try { pushCard(JSON.parse(c)); } catch (e) {}
+})();
 
 function showLogin(email) {
   showScreen("login");
