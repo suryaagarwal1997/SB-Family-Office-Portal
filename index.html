@@ -251,6 +251,13 @@ dialog.rem{width:min(980px,calc(100vw - 32px))}
 .ntf .bd{white-space:pre-line;color:#222}
 .rm-time{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;font-size:13px}
 .rm-time select{width:auto;min-width:120px;padding:6px 10px}
+.rm-fun{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 0;font-size:12.5px;color:var(--muted)}
+.rm-fun button{padding:5px 12px;font-size:12.5px}
+.rm-lines{margin-top:8px;font-size:12.5px;color:var(--muted)}
+.rm-lines summary{cursor:pointer}
+.rm-lines ol{margin:6px 0 0;padding-left:20px;max-height:220px;overflow:auto}
+.pname{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.pname input{width:180px;padding:6px 10px}
 .rm-who{margin-top:18px}
 .rm-row{display:flex;align-items:center;gap:18px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
 .rm-row > span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -1118,6 +1125,9 @@ function renderPerson(email) {
     (admin ? '<p class="note">Admin can open everything and has every right, including the Admin page.</p>' :
       '<h3 class="ph">Can open</h3><div>' + Object.keys(SECTIONS).map(k => sw("access", k, SECTIONS[k], accessOf(u).includes(k))).join("") + "</div>" +
       '<h3 class="ph">Rights</h3><div>' + Object.keys(RIGHTS).map(k => sw("rights", k, RIGHTS[k], rightsOf(u).includes(k))).join("") + "</div>") +
+    '<h3 class="ph">Phone notifications</h3><div>' +
+      '<label class="pname"><span>First name in notifications</span><input id="pName" type="text" maxlength="20" autocomplete="off" value="' + esc(u.name || "") + '" placeholder="' + esc(firstName(u) || "e.g. Hina") + '"></label>' +
+      sw("fun", "funPush", "Friendly notifications (a light title, then the facts)", funOn(u)) + "</div>" +
     '<p class="note" style="margin-top:14px">Who gets each reminder, by mail and on the phone, is chosen under Admin → Reminders.</p>' +
     (self ? '<p class="note">To change your password, use “Change password”.</p>' :
       '<div class="acts" style="margin-top:14px"><button class="btn" type="button" id="pReset">Reset password</button><button class="btn danger" type="button" id="pRemove">Remove access</button></div>');
@@ -1127,7 +1137,21 @@ function renderPerson(email) {
     const act = a => () => { $("person").close(); $("admin").querySelector(".dlg").scrollTop = 0; userAction(a, u.email, $(a === "reset" ? "pReset" : "pRemove")); };
     $("pReset").onclick = act("reset"); $("pRemove").onclick = act("remove");
   }
-  for (const k of $("pBody").querySelectorAll("input.ptg")) k.onchange = () => setPerm(u.email, k.dataset.kind, k.dataset.k, k.checked, k);
+  for (const k of $("pBody").querySelectorAll("input.ptg")) k.onchange = () => k.dataset.kind === "fun" ? setFun(u.email, "funPush", k.checked, k) : setPerm(u.email, k.dataset.kind, k.dataset.k, k.checked, k);
+  $("pName").onchange = () => setFun(u.email, "name", $("pName").value.trim().split(/\s+/)[0] || "", $("pName"));
+}
+// The first name in friendly notifications and whether they are friendly (users.json "name" and "funPush", read by the connector)
+function setFun(email, field, value, box) {
+  box.disabled = true; admMsg("");
+  const what = field === "name" ? (value ? "First name in notifications: " + value : "First name in notifications cleared") : (value ? "Friendly" : "Plain") + " phone notifications";
+  commitChange(what + " for " + email, async doc => {
+    const u = findUser(doc, email);
+    if (!u) throw new Error(email + " no longer has access.");
+    if (field === "name") { if (value) u.name = value; else delete u.name; } else u.funPush = !!value;
+    Object.assign(u, { updated: new Date().toISOString(), updatedBy: state.me });
+    return [usersFile(doc)];
+  }).then(() => { renderAdmin(); admMsg(what + " for " + email + ".", true); })
+    .catch(err => { renderAdmin(); admMsg(err.message || "Couldn't save. Try again."); });
 }
 $("adminBtn").onclick = () => {
   $("admResult").innerHTML = ""; admMsg(""); renderAdmin(); $("admin").showModal();
@@ -1255,14 +1279,45 @@ function setPushTime(k, t, box) {
 }
 const nameOfEmail = (u, n) => roleOf(u) === "ea" ? "EA to Saurabh Baid" : u.email.split("@")[0].split(/[._-]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(" ");
 const pushTitle = t => t.length <= 80 ? t : t.slice(0, 79).replace(/\s+\S*$/, "") + "…";   // as the connector trims it
+/* Friendly phone notifications: a light title from data/notify-lines.json, then the facts. The same as funText_ in the connector:
+   each person gets a different line each day, going round the whole list before any repeats. */
+const FUN_NOUNS = { recon: ["statement entry", "statement entries"], noCommit: ["debit note", "debit notes"], noDateWeekly: ["debit note", "debit notes"],
+  latePay: ["payment", "payments"], companiesDue: ["company", "companies"] };
+const NOT_NAMES = /^(finance|accounts?|admin|ea|sb|shb|info|office|dashboard|team|hr|support|mail)$/i;
+function firstName(u) {
+  if (u.name && String(u.name).trim()) return String(u.name).trim().split(/\s+/)[0];
+  const w = String(u.email || "").split("@")[0].split(/[._-]+/)[0] || "";
+  return /^[a-z]{3,}$/i.test(w) && !NOT_NAMES.test(w) ? w[0].toUpperCase() + w.slice(1).toLowerCase() : "";
+}
+const funOn = u => typeof u.funPush === "boolean" ? u.funPush : ["admin", "employee", "ea"].includes(roleOf(u));
+function funText(fun, k, email, name, count, T, iso) {
+  const pool = (fun && fun.kinds && fun.kinds[k]) || []; if (!pool.length) return null;
+  let h = 0; for (const c of String(email).toLowerCase() + "|" + k) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const title = pool[(T + h) % pool.length].replace(/\{name\}/g, name || "Team").replace(/\{count\}/g, count || "a few");
+  const wd = new Date(T * 864e5).getUTCDay(), days = (fun.days && fun.days[String(wd)]) || [], fest = fun.festivals || {};
+  const greet = fest[iso] || fest[String(iso).slice(5)] || (days.length ? days[(Math.floor(T / 7) + h) % days.length] : "");
+  return { title, greet };
+}
+let funLines = null, funLoading = false, funStep = 0;
+function loadFunLines() {
+  if (funLines || funLoading) return; funLoading = true;
+  fetchRepoFile("data/notify-lines.json").then(t => { funLines = JSON.parse(t); if ($("remind").open) renderRemind(remindOpen); }).catch(() => {}).finally(() => { funLoading = false; });
+}
 let remindOpen = "";
-function openRemind(k) { remindOpen = k; $("rMsg").textContent = ""; renderRemind(k); $("remind").showModal(); $("remind").querySelector(".dlg").scrollTop = 0; }
+function openRemind(k) { remindOpen = k; funStep = 0; $("rMsg").textContent = ""; loadFunLines(); renderRemind(k); $("remind").showModal(); $("remind").querySelector(".dlg").scrollTop = 0; }
 function renderRemind(k) {
   const n = NOTIFY.find(x => x.k === k), s = SAMPLE[k], d = state.doc; if (!n || !s) { $("remind").close(); return; }
   const off = reminderOff(d, k), devs = state.pushDevs, mailTo = d.users.filter(u => notifyOn(u, k, "mail")), first = mailTo[0];
   const tg = (u, ch) => '<label class="tg"><input type="checkbox" class="rtg" data-e="' + esc(u.email) + '" data-ch="' + ch + '"' + (notifyOn(u, k, ch) ? " checked" : "") +
     ' aria-label="' + (ch === "mail" ? "Mail" : "Phone") + " · " + esc(u.email) + '"><i></i><span>' + (ch === "mail" ? "Mail" : "Phone") + "</span></label>";
-  const body = s.lines.slice(0, 3).concat(s.ask ? [s.ask] : []).join("\n");
+  let body = s.lines.slice(0, 3).concat(s.ask ? [s.ask] : []).join("\n"), ptitle = s.subject;
+  // the friendly version, as the first person with the phone notification and friendly notifications on would see it
+  const fu = funLines && d.users.find(u => notifyOn(u, k, "push") && funOn(u)), nn = FUN_NOUNS[k];
+  const now = new Date(), T = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5) + funStep;
+  const iso = new Date(T * 864e5).toISOString().slice(0, 10);
+  const f = fu ? funText(funLines, k, fu.email, firstName(fu), nn ? s.lines.length + " " + (s.lines.length === 1 ? nn[0] : nn[1]) : "", T, iso) : null;
+  if (f) { ptitle = f.title; body = [f.greet].concat([s.subject], s.lines.slice(0, 2), s.ask ? [s.ask] : []).filter(Boolean).join("\n"); }
+  const pool = (funLines && funLines.kinds && funLines.kinds[k]) || [];
   $("rTitle").textContent = n.t;
   $("rBody").innerHTML =
     '<div class="rm-top"><span class="note" style="margin:0;flex:1;min-width:220px">' + esc(n.d) + '</span><label class="tg"><input type="checkbox" id="rOn"' + (off ? "" : " checked") + '><i></i><span>' + (off ? "Off for everyone" : "On") + "</span></label></div>" +
@@ -1274,13 +1329,18 @@ function renderRemind(k) {
       '<p><a>Open the portal</a></p><p class="fine">This is an automatic reminder from the Saurabh Baid Family Office portal. One mail a day (none on Sunday) with everything due.</p></div></div></div>' +
     '<div><p class="rm-cap">Phone notification</p>' +
       '<label class="rm-time"><span>Lands on the phone at about</span><select id="rTime">' + PUSH_SLOTS.map(t => '<option value="' + t + '"' + (t === pushTimeOf(d, k) ? " selected" : "") + ">" + clock12(t) + "</option>").join("") + "</select></label>" +
-      '<div class="phone"><div class="clock">' + clock12(pushTimeOf(d, k)).replace(/ (AM|PM)$/, "") + '</div><div class="ntf"><span class="ic">SB</span><div class="tx"><div class="app"><span>Family Office</span><span>now</span></div><b>' + esc(pushTitle(s.subject)) + '</b><div class="bd">' + esc(body) + "</div></div></div></div></div></div>" +
+      '<div class="phone"><div class="clock">' + clock12(pushTimeOf(d, k)).replace(/ (AM|PM)$/, "") + '</div><div class="ntf"><span class="ic">SB</span><div class="tx"><div class="app"><span>Family Office</span><span>now</span></div><b>' + esc(pushTitle(ptitle)) + '</b><div class="bd">' + esc(body) + "</div></div></div></div>" +
+      (f ? '<div class="rm-fun"><span>How ' + esc(firstName(fu) || fu.email) + " sees it" + (funStep ? " on another day" : " today") + '</span><button class="btn" type="button" id="rFunNext">Another line ↻</button></div>' +
+        '<details class="rm-lines"><summary>All ' + pool.length + " friendly lines for this reminder</summary><ol>" + pool.map(l => "<li>" + esc(l) + "</li>").join("") + "</ol></details>" :
+        funLines ? '<p class="note" style="margin-top:8px">Plain version: nobody who gets this on the phone has friendly notifications on (set for each person under People).</p>' : "") +
+      "</div></div>" +
     '<p class="note" style="margin-top:10px">Sample figures. On the day, the mail and notification carry the real statements, debit notes and dates. A person with several reminders due gets them together in one mail (each as a section like the one above) and a separate phone notification for each kind.' + (s.note ? " " + esc(s.note) : "") + "</p>" +
     '<div class="rm-who"><h3 class="ph">Who gets it</h3>' +
     d.users.map(u => '<div class="rm-row"><span>' + esc(u.email) + '<span class="sub">' + ROLES[roleOf(u)] + (devs && !devs[u.email] ? " · app notifications off on their phone" : "") + "</span></span>" + tg(u, "mail") + tg(u, "push") + "</div>").join("") +
     '<p class="note" style="margin-top:8px">The phone notification reaches only people who have turned on notifications in the app (“Turn on notifications” in the app\'s menu).</p></div>';
   $("rOn").onchange = () => setReminderOff(k, !$("rOn").checked, $("rOn"));
   $("rTime").onchange = () => setPushTime(k, $("rTime").value, $("rTime"));
+  if ($("rFunNext")) $("rFunNext").onclick = () => { funStep++; renderRemind(k); };
   for (const b of $("rBody").querySelectorAll("input.rtg")) b.onchange = () => setNotify(b.dataset.e, k, b.dataset.ch, b.checked, b);
 }
 
