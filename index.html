@@ -641,8 +641,9 @@ if ("serviceWorker" in navigator && location.protocol === "https:") navigator.se
    On an iPhone this works only in the app added to the Home Screen (iOS 16.4 or later). */
 const PUSH_OK = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && location.protocol === "https:";
 const PUSH_API = /^https:\/\/script\.google(usercontent)?\.com\/macros\/s\/[\w-]+\/exec$/;
-// A Google Workspace account gives the connector's address as .../a/macros/<domain>/s/.../exec; the plain form is the same web app.
-const apiOf = u => String(u || "").trim().replace(/^https:\/\/script\.google\.com\/a\/macros\/[^/]+\/s\//, "https://script.google.com/macros/s/");
+// A Google Workspace account gives the connector's address as .../a/<domain>/macros/s/.../exec (or .../a/macros/<domain>/s/...);
+// the plain form is the same web app.
+const apiOf = u => String(u || "").trim().replace(/^https:\/\/script\.google\.com\/a\/(?:macros\/[^/]+|[^/]+\/macros)\/s\//, "https://script.google.com/macros/s/");
 let pushCfg = null;
 function dashConnector(body) {
   let w = null; try { w = $("dash").contentWindow; } catch (e) {}

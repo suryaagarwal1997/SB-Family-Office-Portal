@@ -2,7 +2,7 @@
    Stores only the public sign-in page, the manifest and the icons, so the app opens quickly and can show
    a clear "you're offline" message. It never stores the encrypted dashboard or user list (data/), the
    GitHub API, the Google Sheet connector or anything else that carries portfolio information. */
-const CACHE = "sbfo-shell-v6";
+const CACHE = "sbfo-shell-v7";
 const SHELL = ["./", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon-32.png"];
 
 self.addEventListener("install", e => {
@@ -40,7 +40,7 @@ self.addEventListener("fetch", e => {
    full text (and, for a reminder, the same two buttons, because iPhones don't show buttons on notifications).
    The only thing stored is the connector's address (cache "sbfo-push"), put there by the app. */
 const PUSH_API = /^https:\/\/script\.google(usercontent)?\.com\/macros\/s\/[\w-]+\/exec$/;
-const apiOf = u => String(u || "").trim().replace(/^https:\/\/script\.google\.com\/a\/macros\/[^/]+\/s\//, "https://script.google.com/macros/s/");
+const apiOf = u => String(u || "").trim().replace(/^https:\/\/script\.google\.com\/a\/(?:macros\/[^/]+|[^/]+\/macros)\/s\//, "https://script.google.com/macros/s/");
 const PUSH_FALLBACK = { kind: "info", title: "SB Family Office", body: "You have a new notification. Open the app to see it." };
 
 function showItem(p) {
