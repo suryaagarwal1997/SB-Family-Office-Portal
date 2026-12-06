@@ -331,6 +331,14 @@ dialog.rem{width:min(980px,calc(100vw - 32px))}
           <button type="button" role="menuitem" data-open="SBFO_openReports" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4v13H6z M14 3.5v4h4 M9 12.5h6 M9 16h6"/></svg>Reports</button>
           <button type="button" role="menuitem" data-open="SBFO_openCaFlags" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20.5V4 M6 4.5h11l-2.5 4 2.5 4H6"/></svg>Flags for CA</button>
           <button type="button" role="menuitem" data-open="SBFO_openTax" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z M9 8.5h6 M9 12h6 M9 15.5h3"/></svg>Tax</button>
+        </div>
+      </div>
+      <!-- More: the side things (clubs, loan interest, contract notes, data sources), and whatever comes next -->
+      <div class="more" id="toolsWrap" hidden>
+        <button type="button" id="toolsBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="toolsMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h7v7H4z M13 5.5h7v7h-7z M4 14.5h7v5H4z M13 14.5h7v5h-7z"/></svg>More<svg class="cv" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
+        <div class="more-menu" id="toolsMenu" role="menu" hidden>
+          <button type="button" role="menuitem" data-open="SBFO_openClubs" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20.5V9l7-5 7 5v11.5z M9.5 20.5v-6h5v6"/></svg>Clubs &amp; memberships</button>
+          <button type="button" role="menuitem" data-open="SBFO_openLoanInterest" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L19 5 M7.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z M16.5 18a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/></svg>Loan interest</button>
           <button type="button" role="menuitem" data-open="SBFO_openContractNote" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4v13H6z M14 3.5v4h4 M12 10.5v6 M9 13.5h6"/></svg>Add a contract note</button>
           <button type="button" role="menuitem" data-open="SBFO_openSources" hidden><i aria-hidden="true"></i>Data sources</button>
         </div>
@@ -632,12 +640,13 @@ $("dash").addEventListener("load", passInsets);
 // Section links open the dashboard's own panels; each shows once the loaded dashboard offers it (desktop view only).
 $("dash").addEventListener("load", () => {
   let any = false;
-  const need = { SBFO_openCards: "cards", SBFO_openResources: "resources", SBFO_openSources: "sources", SBFO_openReports: "reports", SBFO_openCaFlags: "caflags", SBFO_openComparatives: "finance", SBFO_openCalendar: "finance", SBFO_openProfiles: "finance", SBFO_openTax: "finance", SBFO_openContractNote: "finance" }, mine = state.doc ? accessOf(me()) : [];
+  const need = { SBFO_openCards: "cards", SBFO_openResources: "resources", SBFO_openSources: "sources", SBFO_openReports: "reports", SBFO_openCaFlags: "caflags", SBFO_openComparatives: "finance", SBFO_openCalendar: "finance", SBFO_openProfiles: "finance", SBFO_openTax: "finance", SBFO_openContractNote: "finance", SBFO_openClubs: "finance", SBFO_openLoanInterest: "finance" }, mine = state.doc ? accessOf(me()) : [];
   for (const b of $("mods").querySelectorAll("[data-open]")) {
     let ok = false; try { ok = typeof $("dash").contentWindow[b.dataset.open] === "function" && mine.includes(need[b.dataset.open]) && (b.dataset.open !== "SBFO_openContractNote" || roleOf(me()) === "admin"); } catch (e) {}
     b.hidden = !ok; any = any || ok;
   }
   $("moreWrap").hidden = ![...$("moreMenu").querySelectorAll("[data-open]")].some(b => !b.hidden);
+  $("toolsWrap").hidden = ![...$("toolsMenu").querySelectorAll("[data-open]")].some(b => !b.hidden);
   $("mods").hidden = !any || VIEW === "mobile";
   // the profiles, as pictures beside the account menu (from the dashboard: a photo where there is one, else initials)
   const fam = $("fam"); fam.innerHTML = ""; fam.hidden = true;
@@ -660,6 +669,15 @@ moreMenu.addEventListener("click", () => setMore(false));
 document.addEventListener("click", e => { if (!moreMenu.hidden && !moreMenu.contains(e.target)) setMore(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !moreMenu.hidden) { setMore(false); moreBtn.focus(); } });
 window.addEventListener("blur", () => { if (!moreMenu.hidden) setMore(false); });
+// More menu (the side things): works the same way; opening one menu closes the other
+const toolsMenu = $("toolsMenu"), toolsBtn = $("toolsBtn");
+const setTools = open => { toolsMenu.hidden = !open; toolsBtn.setAttribute("aria-expanded", String(open)); };
+toolsBtn.onclick = e => { e.stopPropagation(); setMore(false); setTools(toolsMenu.hidden); };
+moreBtn.addEventListener("click", () => setTools(false));
+toolsMenu.addEventListener("click", () => setTools(false));
+document.addEventListener("click", e => { if (!toolsMenu.hidden && !toolsMenu.contains(e.target)) setTools(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !toolsMenu.hidden) { setTools(false); toolsBtn.focus(); } });
+window.addEventListener("blur", () => { if (!toolsMenu.hidden) setTools(false); });
 // Going to a section first closes whatever is open in the dashboard; Overview just closes it.
 const dashCloseAll = next => { try { const w = $("dash").contentWindow; if (w.SBFO_closeAll) w.SBFO_closeAll(next); } catch (e) {} };
 for (const b of $("mods").querySelectorAll("[data-open]")) b.onclick = () => { dashCloseAll(b.dataset.open); SBFO_SHELL.setActive(b.dataset.open); try { $("dash").contentWindow[b.dataset.open](); } catch (e) {} };
@@ -697,6 +715,7 @@ window.SBFO_SHELL = {
     for (const b of $("mods").querySelectorAll("button")) { const on = fn ? b.dataset.open === fn : b.hasAttribute("data-home"); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
     // Analysis is marked when one of its sections is open; a picture when its profile is
     if (moreMenu.querySelector('[aria-current="page"]')) moreBtn.setAttribute("aria-current", "page");
+    if (toolsMenu.querySelector('[aria-current="page"]')) toolsBtn.setAttribute("aria-current", "page");
     for (const b of $("fam").querySelectorAll("button")) { if (fn === "SBFO_openProfiles" && Number(b.dataset.profile) === (who || 0)) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
   },
   setBadge(fn, count) {
