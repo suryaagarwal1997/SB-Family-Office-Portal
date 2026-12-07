@@ -387,6 +387,7 @@ dialog.rem{width:min(980px,calc(100vw - 32px))}
       <button class="btn primary wide" type="button" data-snooze="later">Remind me after 2 hours</button>
       <button class="btn wide" type="button" data-snooze="tomorrow">Remind me tomorrow instead</button>
     </div>
+    <button class="btn primary wide" type="button" id="pcPaid" hidden>Mark paid</button>
     <div class="msg" id="pcMsg" role="status" aria-live="polite"></div>
   </div>
 </dialog>
@@ -843,6 +844,7 @@ function pushCard(c) {
   c = Object.assign({}, c, { api: apiOf(c.api) }); cardNow = c;
   $("pcTitle").textContent = String(c.title); $("pcBody").textContent = String(c.body || "");
   $("pcBtns").hidden = !(c.kind === "reminder" && c.id && c.ack && PUSH_API.test(c.api || ""));
+  $("pcPaid").hidden = !(c.pay && c.id && c.ack && PUSH_API.test(c.api || "")); $("pcPaid").disabled = false;
   $("pcMsg").textContent = ""; $("pcMsg").className = "msg";
   if (!$("pcard").open) $("pcard").showModal();
 }
@@ -854,6 +856,20 @@ async function pushSnooze(c, choice) {
   if (p.error) throw new Error(p.error === "Not allowed" ? "This reminder can't be changed any more." : p.error);
   return p;
 }
+// "Mark paid" on a Calendar payment's notification: recorded as paid today (with the Calendar amount), checked with the notification's own code
+async function pushPaid(c) {
+  let p;
+  try { p = await (await fetch(c.api, { method: "POST", body: JSON.stringify({ action: "pushSnooze", id: c.id, ack: c.ack, choice: "paid", email: state.me || "" }) })).json(); }
+  catch (e) { throw new Error("Couldn't save that. Check the internet connection and try again."); }
+  if (p.error) throw new Error(p.error === "Not allowed" ? "This payment can't be marked from here any more. Open Calendar → Payments." : p.error);
+  return p;
+}
+$("pcPaid").onclick = async () => {
+  const c = cardNow, m = $("pcMsg"); if (!c) return;
+  $("pcPaid").disabled = true;
+  try { const p = await pushPaid(c); m.className = "msg ok"; m.textContent = p.text || "Marked paid."; $("pcPaid").hidden = true; inboxLoad().catch(() => {}); }
+  catch (e) { m.className = "msg err"; m.textContent = e.message; $("pcPaid").disabled = false; }
+};
 for (const b of $("pcBtns").querySelectorAll("[data-snooze]")) b.onclick = async () => {
   const c = cardNow, m = $("pcMsg"); if (!c) return;
   for (const x of $("pcBtns").querySelectorAll("button")) x.disabled = true;
@@ -889,6 +905,16 @@ function inboxRender() {
     const h = document.createElement("h3"), t = document.createElement("span"), s = document.createElement("small");
     t.textContent = it.title; s.textContent = whenText(it.on); h.append(t, s); d.appendChild(h);
     if (it.body) { const p = document.createElement("p"); p.textContent = it.body; d.appendChild(p); }
+    if (it.pay && it.ack && PUSH_API.test(it.api || "")) {
+      const acts = document.createElement("div"); acts.className = "acts";
+      const b = document.createElement("button"); b.type = "button"; b.className = "btn primary"; b.textContent = "Mark paid";
+      b.onclick = async () => {
+        b.disabled = true;
+        try { const p = await pushPaid(it); $("inMsg").className = "msg ok"; $("inMsg").textContent = p.text || "Marked paid."; await inboxLoad(); inboxRender(); }
+        catch (e) { $("inMsg").className = "msg err"; $("inMsg").textContent = e.message; b.disabled = false; }
+      };
+      acts.appendChild(b); d.appendChild(acts);
+    }
     if (it.pending) {
       const tag = document.createElement("span"); tag.className = "tag";
       tag.textContent = it.snoozedUntil && new Date(it.snoozedUntil) > new Date() ? "Pending · next reminder " + whenText(it.snoozedUntil) : "Pending";
@@ -1195,14 +1221,20 @@ const NOTIFY = [
   { k: "latePay", g: "Credit cards and debit notes", t: "Committed payment date passed", d: "The committed payment date has passed and the payment hasn't come." },
   { k: "bills", g: "Family dates", t: "Bills and club bills", d: "Bills and club bills from the Calendar, on the day they are generated." },
   { k: "calendar", g: "Family dates", t: "Payments and dates coming up", d: "Payments, EMIs, SIPs, insurance premiums and tax dates from the Calendar, 5 days before and on the day." },
-  { k: "docs", g: "Family dates", t: "Documents expiring", d: "A passport or licence expiring: from 2 months before (Mondays), then every day in the last 7 days and after it expires." }
+  { k: "docs", g: "Family dates", t: "Documents expiring", d: "A passport or licence expiring: from 2 months before (Mondays), then every day in the last 7 days and after it expires." },
+  { k: "payOverdue", g: "Family payments", t: "Payment overdue", d: "A Calendar payment (bill, EMI, SIP, club, advance tax) Admin looks after, past its due date and not marked paid: every day, one notification each with a Paid button." },
+  { k: "payOverdueEa", g: "Family payments", t: "EA payment overdue (Cannon Street office)", d: "Saurabh Baid's payments the EA gets made through the Cannon Street office, past their due date and not marked paid: every day, with a Paid button." },
+  { k: "payEscalate", g: "Family payments", t: "EA payment overdue 3+ days (to Admin)", d: "The EA's payments 3 days or more overdue, as one list, every day until they are paid." },
+  { k: "paySend", g: "Family payments", t: "Bill received, not sent to the office", d: "A bill the EA recorded as received 2 days ago or more that hasn't been sent to the Cannon Street office yet." },
+  { k: "payWeekly", g: "Family payments", t: "EA payments: weekly summary (Mondays)", d: "Every Monday: the EA's payments overdue or due in the next 2 weeks, and the ones paid late in the last 30 days." }
 ];
 function notifyDefault(u, k) {
   const admin = roleOf(u) === "admin", r = admin ? [] : rightsOf(u);
   const ea = !admin && (roleOf(u) === "ea" || r.includes("submit") || r.includes("committed")), dn = !admin && r.includes("raise"), pay = !admin && (dn || r.includes("pay"));
   const calm = Array.isArray(u.rights) ? u.rights.includes("calmail") : admin;   // the former "Calendar mails" right
   return !!{ stmt: ea, dnPending: dn || admin, unbilled: dn, recon: dn, noCommit: ea, noDateWeekly: ea, latePay: ea, cardDue: pay || admin,
-    companiesDue: ea, unentered: pay || admin, bills: ea, calendar: calm, docs: ea || admin }[k];
+    companiesDue: ea, unentered: pay || admin, bills: ea, calendar: calm, docs: ea || admin,
+    payOverdue: admin, payOverdueEa: ea, payEscalate: admin, paySend: ea, payWeekly: admin }[k];
 }
 function notifyOn(u, k, ch) {
   const n = u.notify && u.notify[k];
@@ -1283,7 +1315,8 @@ const SAMPLE = {
 /* The time each kind's phone notification lands (the mail stays at about 9:30 AM). Same defaults as PUSH_TIMES in the connector;
    Admin's choice is kept in users.json as "pushTime". Spread over the day so they are read, not cleared together. */
 const PUSH_TIMES = { cardDue: "10:00", unentered: "10:00", calendar: "10:30", stmt: "11:00", dnPending: "11:00", unbilled: "11:00", companiesDue: "11:30",
-  recon: "12:30", docs: "12:30", noCommit: "15:00", latePay: "15:00", noDateWeekly: "15:00", bills: "16:00" };
+  recon: "12:30", docs: "12:30", noCommit: "15:00", latePay: "15:00", noDateWeekly: "15:00", bills: "16:00",
+  payOverdue: "10:30", payOverdueEa: "10:30", payEscalate: "12:00", paySend: "11:30", payWeekly: "10:00" };
 const pushTimeOf = (doc, k) => (doc.pushTime && /^\d\d:\d\d$/.test(doc.pushTime[k] || "") ? doc.pushTime[k] : PUSH_TIMES[k]) || "10:00";
 const clock12 = t => { const [h, m] = t.split(":").map(Number); return (h % 12 || 12) + ":" + String(m).padStart(2, "0") + " " + (h < 12 ? "AM" : "PM"); };
 const PUSH_SLOTS = (() => { const l = []; for (let m = 8 * 60; m <= 20 * 60; m += 15) l.push(String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0")); return l; })();
