@@ -643,7 +643,7 @@ $("dash").addEventListener("load", () => {
   let any = false;
   const need = { SBFO_openCards: "cards", SBFO_openResources: "resources", SBFO_openSources: "sources", SBFO_openReports: "reports", SBFO_openCaFlags: "caflags", SBFO_openComparatives: "finance", SBFO_openCalendar: "finance", SBFO_openProfiles: "finance", SBFO_openTax: "finance", SBFO_openContractNote: "finance", SBFO_openClubs: "finance", SBFO_openLoanInterest: "finance" }, mine = state.doc ? accessOf(me()) : [];
   for (const b of $("mods").querySelectorAll("[data-open]")) {
-    let ok = false; try { ok = typeof $("dash").contentWindow[b.dataset.open] === "function" && mine.includes(need[b.dataset.open]) && (b.dataset.open !== "SBFO_openContractNote" || roleOf(me()) === "admin"); } catch (e) {}
+    let ok = false; try { ok = typeof $("dash").contentWindow[b.dataset.open] === "function" && (mine.includes(need[b.dataset.open]) || (["SBFO_openCalendar", "SBFO_openClubs"].includes(b.dataset.open) && (roleOf(me()) === "admin" || rightsOf(me()).includes("calendar")))) && (b.dataset.open !== "SBFO_openContractNote" || roleOf(me()) === "admin"); } catch (e) {}
     b.hidden = !ok; any = any || ok;
   }
   $("moreWrap").hidden = ![...$("moreMenu").querySelectorAll("[data-open]")].some(b => !b.hidden);
