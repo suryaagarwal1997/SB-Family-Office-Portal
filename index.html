@@ -641,9 +641,9 @@ $("dash").addEventListener("load", passInsets);
 // Section links open the dashboard's own panels; each shows once the loaded dashboard offers it (desktop view only).
 $("dash").addEventListener("load", () => {
   let any = false;
-  const need = { SBFO_openCards: "cards", SBFO_openResources: "resources", SBFO_openSources: "sources", SBFO_openReports: "reports", SBFO_openCaFlags: "caflags", SBFO_openComparatives: "finance", SBFO_openCalendar: "finance", SBFO_openProfiles: "finance", SBFO_openTax: "finance", SBFO_openContractNote: "finance", SBFO_openClubs: "finance", SBFO_openLoanInterest: "finance" }, mine = state.doc ? accessOf(me()) : [];
+  const need = { SBFO_openCards: "cards", SBFO_openResources: "resources", SBFO_openSources: "sources", SBFO_openReports: "reports", SBFO_openCaFlags: "caflags", SBFO_openComparatives: "finance", SBFO_openCalendar: "finance", SBFO_openTax: "finance", SBFO_openContractNote: "finance", SBFO_openClubs: "finance", SBFO_openLoanInterest: "finance" }, mine = state.doc ? accessOf(me()) : [];
   for (const b of $("mods").querySelectorAll("[data-open]")) {
-    let ok = false; try { ok = typeof $("dash").contentWindow[b.dataset.open] === "function" && (mine.includes(need[b.dataset.open]) || (["SBFO_openCalendar", "SBFO_openClubs"].includes(b.dataset.open) && (roleOf(me()) === "admin" || rightsOf(me()).includes("calendar")))) && (b.dataset.open !== "SBFO_openContractNote" || roleOf(me()) === "admin"); } catch (e) {}
+    let ok = false; try { ok = typeof $("dash").contentWindow[b.dataset.open] === "function" && (b.dataset.open === "SBFO_openProfiles" || mine.includes(need[b.dataset.open]) || (["SBFO_openCalendar", "SBFO_openClubs"].includes(b.dataset.open) && (roleOf(me()) === "admin" || rightsOf(me()).includes("calendar")))) && (b.dataset.open !== "SBFO_openContractNote" || roleOf(me()) === "admin"); } catch (e) {}
     b.hidden = !ok; any = any || ok;
   }
   $("moreWrap").hidden = ![...$("moreMenu").querySelectorAll("[data-open]")].some(b => !b.hidden);
@@ -652,7 +652,7 @@ $("dash").addEventListener("load", () => {
   // the profiles, as pictures beside the account menu (from the dashboard: a photo where there is one, else initials)
   const fam = $("fam"); fam.innerHTML = ""; fam.hidden = true;
   try {
-    const w = $("dash").contentWindow, people = mine.includes("finance") && VIEW !== "mobile" && typeof w.SBFO_openProfiles === "function" && w.SBFO_profileAvatars ? w.SBFO_profileAvatars() : [];
+    const w = $("dash").contentWindow, people = VIEW !== "mobile" && typeof w.SBFO_openProfiles === "function" && w.SBFO_profileAvatars ? w.SBFO_profileAvatars() : [];
     people.forEach((p, i) => {
       const b = document.createElement("button"); b.type = "button"; b.dataset.profile = String(i); b.title = p.name + " · profile"; b.setAttribute("aria-label", p.name + ": profile");
       if (p.photo) { const img = document.createElement("img"); img.src = p.photo; img.alt = ""; b.appendChild(img); } else b.textContent = p.ini;
